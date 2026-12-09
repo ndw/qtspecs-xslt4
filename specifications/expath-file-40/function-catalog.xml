@@ -244,7 +244,7 @@
       <fos:proto name="append" return-type="empty-sequence()">
         <fos:arg type="xs:string" name="file"/>
         <fos:arg type="item()*" name="value"/>
-        <fos:arg type="(element(output:serialization-parameters) | map(*))?" default="()" name="options"/>
+        <fos:arg type="(element(output:serialization-parameters) | map(*))?" default="{}" name="options" note="default-on-empty"/>
       </fos:proto>
     </fos:signatures>
     <fos:properties>
@@ -276,12 +276,23 @@
       <p>
         <errorref spec="FILE40" code="io-error"/> is raised if any other error occurs.</p>
     </fos:errors>
+    <fos:notes>
+      <p>With the default serialization parameters, the XML output method is used, and
+        special characters in strings are escaped. Strings can be appended unchanged with
+        <function>file:append-text</function>, or by choosing the <code>text</code> output method.</p>
+    </fos:notes>
     <fos:examples>
       <fos:example>
         <fos:test spec="XQuery">
           <fos:expression><![CDATA[file:append('fragments.xml', <fragment/>)]]></fos:expression>
           <fos:result narrative="true">Appends a serialized element node to the file
             <code>fragments.xml</code>. The file is created if it does not already exist.</fos:result>
+        </fos:test>
+        <fos:test>
+          <fos:expression>file:append('log.txt', 'a &lt; b', { 'method': 'text' })</fos:expression>
+          <fos:result narrative="true">Appends the string <code>a &lt; b</code> to the file
+            <code>log.txt</code>. Without the <code>method</code> parameter, the string
+            <code>a &amp;lt; b</code> would be appended.</fos:result>
         </fos:test>
         <fos:test>
           <fos:expression>file:append('snippets.json', { 'one': 1 }, { 'method': 'json' })</fos:expression>
@@ -548,7 +559,7 @@
       <fos:change issue="2605" PR="2606" date="2026-04-30">
         <p>Error case added when target is inside source directory.</p>
       </fos:change>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The handling of missing parent directories and of targets that resolve to the
           source has been clarified.</p>
       </fos:change>
@@ -1037,7 +1048,7 @@ return file:read-text($path)
       <fos:change issue="2605" PR="2606" date="2026-04-30">
         <p>Error case added when target is inside source directory.</p>
       </fos:change>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The handling of missing parent directories and of targets that resolve to the
           source has been clarified.</p>
       </fos:change>
@@ -1213,7 +1224,7 @@ return (
          <p>A fallback option is now provided to address characters that cannot be
          decoded or are not permitted.</p>
       </fos:change>
-      <fos:change issue="2928" date="2026-09-27">
+      <fos:change issue="2928" PR="2929" date="2026-09-27">
          <p>The <code>normalize-newlines</code> option has been added, and the
          <code>encoding</code> option no longer defaults to UTF-8, so that a UTF-16 byte order
          mark is recognized. Decoding errors are now described explicitly.</p>
@@ -1312,7 +1323,7 @@ return (
       <fos:change issue="2460" PR="2510" date="2026-03-11">
          <p>The <code>$fallback</code> parameter has been integrated into the options map.</p>
       </fos:change>
-      <fos:change issue="2928" date="2026-09-27">
+      <fos:change issue="2928" PR="2929" date="2026-09-27">
          <p>The <code>encoding</code> option no longer defaults to UTF-8, so that a UTF-16
          byte order mark is recognized. The result is now defined by an equivalent expression,
          in alignment with <function>fn:unparsed-text-lines</function>.</p>
@@ -1325,7 +1336,7 @@ return (
       <fos:proto name="write" return-type="empty-sequence()">
         <fos:arg type="xs:string" name="file"/>
         <fos:arg type="item()*" name="value"/>
-        <fos:arg type="(element(output:serialization-parameters) | map(*))?" default="()" name="options"/>
+        <fos:arg type="(element(output:serialization-parameters) | map(*))?" default="{}" name="options" note="default-on-empty"/>
       </fos:proto>
     </fos:signatures>
     <fos:properties>
@@ -1356,11 +1367,22 @@ return (
       <p>
         <errorref spec="FILE40" code="io-error"/> is raised if any other error occurs.</p>
     </fos:errors>
+    <fos:notes>
+      <p>With the default serialization parameters, the XML output method is used, and
+        special characters in strings are escaped. Strings can be written unchanged with
+        <function>file:write-text</function>, or by choosing the <code>text</code> output method.</p>
+    </fos:notes>
     <fos:examples>
       <fos:example>
         <fos:test>
           <fos:expression>file:write('numbers.txt', 1 to 10)</fos:expression>
-          <fos:result narrative="true">Writes 10 numbers to the file <code>numbers.txt</code>.</fos:result>
+          <fos:result narrative="true">Writes the string <code>1 2 3 4 5 6 7 8 9 10</code> to the file <code>numbers.txt</code>.</fos:result>
+        </fos:test>
+        <fos:test>
+          <fos:expression>file:write('data.csv', `R&amp;D;12`, { 'method': 'text' })</fos:expression>
+          <fos:result narrative="true">Writes the string <code>R&amp;D;12</code> to the file
+            <code>data.csv</code>. Without the <code>method</code> parameter, the string
+            <code>R&amp;amp;D;12</code> would be written.</fos:result>
         </fos:test>
         <fos:test spec="XQuery">
           <fos:expression><eg><![CDATA[
@@ -1448,7 +1470,7 @@ file:write(
       </fos:example>
     </fos:examples>
     <fos:changes>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The default of <code>$offset</code> is now the empty sequence.</p>
       </fos:change>
     </fos:changes>
@@ -1555,7 +1577,7 @@ file:write(
       </fos:example>
     </fos:examples>
     <fos:changes>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The <code>$values</code> parameter has been renamed to <code>$lines</code>, in alignment
           with <function>file:append-text-lines</function>.</p>
       </fos:change>
@@ -1711,7 +1733,7 @@ file:write(
       </fos:example>
     </fos:examples>
     <fos:changes>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The <code>$path</code> parameter has been renamed to <code>$dir</code>, in alignment
           with <function>file:list</function>.</p>
       </fos:change>
@@ -1840,7 +1862,7 @@ file:descendants('.', {
       <fos:change issue="2647" PR="2649" date="2026-05-20">
         <p><code>$options</code> parameter added.</p>
       </fos:change>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>The <code>$path</code> parameter has been renamed to <code>$dir</code>, in alignment
           with <function>file:list</function>.</p>
       </fos:change>
@@ -2008,7 +2030,7 @@ file:descendants('.', {
       <fos:change issue="2016" PR="2077" date="2024-07-02">
         <p><code>$base</code> parameter added.</p>
       </fos:change>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>Absolute paths are normalized as well, a trailing directory separator is preserved,
           and the base path is no longer looked up in the file system.</p>
       </fos:change>
@@ -2126,7 +2148,7 @@ if it is not defined, to a temporary directory.</fos:result>
       </fos:example>
     </fos:examples>
     <fos:changes>
-      <fos:change issue="2994" date="2026-10-21">
+      <fos:change issue="2994" PR="3002" date="2026-10-21">
         <p>If the <xtermref spec="XP40" ref="dt-executable-base-uri"/> points to a directory,
           this directory is returned.</p>
       </fos:change>
