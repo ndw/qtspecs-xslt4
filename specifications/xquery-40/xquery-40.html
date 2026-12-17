@@ -14,7 +14,7 @@
          
          <h1><a id="title"></a>XQuery 4.0: An XML Query Language </h1>
          
-         <h2><a id="w3c-doctype"></a>W3C Editor's Draft 9&nbsp;December&nbsp;2026</h2>
+         <h2><a id="w3c-doctype"></a>W3C Editor's Draft 17&nbsp;December&nbsp;2026</h2>
          <dl>
             <dt>This version:</dt>
             <dd>
@@ -550,7 +550,7 @@ Michael Sperberg-McQueen&nbsp;(1954–2024).</p>
                               </li>
                               <li>
                                  <details>
-                                    <summary><a href="#id-assertions-subtype"><span class="secno">3.3.3 </span><span class="content xquery">The judgment subtype-assertions(AnnotationsA, AnnotationsB)</span></a></summary>
+                                    <summary><a href="#id-assertions-subtype"><span class="secno">3.3.3 </span><span class="content xquery toc-chg">The judgment subtype-assertions(P, Q)</span></a></summary>
                                  </details>
                               </li>
                            </ol>
@@ -1239,7 +1239,12 @@ Michael Sperberg-McQueen&nbsp;(1954–2024).</p>
                                        </li>
                                        <li>
                                           <details>
-                                             <summary><a href="#casting-to-record"><span class="secno">4.21.3.7 </span><span class="content">Casting to a Record Type</span></a></summary>
+                                             <summary><a href="#id-casting-to-simple-record"><span class="secno">4.21.3.7 </span><span class="content">Casting to a Simple Record Type</span></a></summary>
+                                          </details>
+                                       </li>
+                                       <li>
+                                          <details>
+                                             <summary><a href="#id-casting-to-labeled-record"><span class="secno">4.21.3.8 </span><span class="content">Casting to a Labeled Record Type</span></a></summary>
                                           </details>
                                        </li>
                                     </ol>
@@ -4528,6 +4533,13 @@ phase</a> (see Figure 1).  During the static analysis phase, <a title="static er
                   <p>Within each phase, an implementation is free to use any
 strategy or algorithm whose result conforms to the
 specifications in this document.</p>
+                  <div class="note">
+                     <p class="prefix"><b>Note:</b></p>
+                     <p>Although static analysis and dynamic evaluation are described here as separate phases of processing, 
+                  there is no implication that one phase must finish completely before the other starts. For example, the 
+                  dynamic evaluation of constant subexpressions might be performed eagerly during parsing, 
+                  while the static type analysis of a function might be deferred until the function is first called.</p>
+                  </div>
                   <div class="div4">
                      
                      <h5><a id="id-static-analysis"></a>2.4.3.1 <a href="#id-static-analysis" style="text-decoration: none">Static Analysis Phase</a></h5>
@@ -4652,7 +4664,7 @@ data (step DQ4), and on the <a title="dynamic context" class="termref" href="#dt
                the requested type, and not a subtype. In these two examples, if <code>$x</code> is an <code>xs:integer</code>, then in principle
                it is already an <code>xs:decimal</code>, but the rules for casting and constructors require its type annotation to be changed
                as requested.</p>
-                     <p>If an operand of an expression does not have a <a title="dynamic type" class="termref" href="#dt-dynamic-type">dynamic type</a> that is a <a title="subtype" class="termref" href="#dt-subtype">subtype</a> of the type
+                     <p>If the result of evaluating an expression is not an instance of the static type
                   required for that operand, and if no coercion is possible to the required type (see <a href="#id-coercion-rules"><b>3.4 Coercion Rules</b></a>),
                   then a <a title="type error" class="termref" href="#dt-type-error">type error</a> is
                   raised (generally [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>], but subject to the rules for the specific expression).</p>
@@ -4726,7 +4738,7 @@ or more of these constraints is not satisfied.</p>
                      </li>
                      <li>
                         <p>Every element name, attribute name, or schema type name referenced in <a title="in-scope variables" class="termref" href="#dt-in-scope-variables">in-scope variables</a> or <a title="statically known function definitions" class="termref" href="#dt-statically-known-function-definitions">statically known function definitions</a>
-                         must be in the <a title="in-scope schema definitions" class="termref" href="#dt-issd">in-scope schema definitions</a>, unless it is an element name referenced as part of an <a href="#doc-xquery40-ElementNodeType"></a> or an attribute name referenced as part of an <a href="#doc-xquery40-AttributeNodeType"></a>.</p>
+                         must be in the <a title="in-scope schema definitions" class="termref" href="#dt-issd">in-scope schema definitions</a>, unless it is an element name referenced as part of an <a href="#doc-xquery40-ElementNodeType">ElementNodeType</a> or an attribute name referenced as part of an <a href="#doc-xquery40-AttributeNodeType">AttributeNodeType</a>.</p>
                      </li>
                      <li>
                         <p>Any reference to a global element, attribute, or type name in
@@ -5444,6 +5456,9 @@ would raise an error because it has an <code>id</code> child whose value is not 
                such function calls are entirely <a title="implementation defined" class="termref" href="#dt-implementation-defined">implementation defined</a>. Processors <span class="verb">may</span>
                choose to reference the rules for <a title="guarded" class="termref" href="#dt-guarded">guarded</a> expressions when defining the behavior
                of such function calls, but this is outside the scope of the language specification.</p>
+                     <p>Many of the functions defined in the optional EXPath File Module <a href="#expath-file-40">[EXPath File Module 4.0]</a>
+               have side effects. An implementatation that chooses to offer this library will need to document how this
+               is handled: the specification of the library includes some guidance on this topic.</p>
                   </div>
                </div>
                <div class="div3">
@@ -6364,7 +6379,7 @@ types</b> (such as <code>xs:integer</code>) and function types
                </div>
                <p>In most cases, the set of items matched by an item type consists either
          exclusively of <a title="atomic item" class="termref" href="#dt-atomic-item">atomic items</a>,
-         exclusively of <a title="GNode" class="termref" href="#dt-GNode">generic nodes</a>,
+         exclusively of <a title="GNode" class="termref" href="#dt-GNode">GNodes</a> (that is, XNodes or JNodes),
          or exclusively of <a href="https://qt4cg.org/specifications/xpath-datamodel-40/Overview.html#dt-function-item">function items</a><sup><small>DM</small></sup>.
          Exceptions include the generic types <code>item()</code>, which matches all items, <code>xs:error</code>,
          which matches no items, and <a title="choice item type" class="termref" href="#dt-choice-item-type">choice item types</a>,
@@ -6590,7 +6605,7 @@ types</b> (such as <code>xs:integer</code>) and function types
                         <td><a id="doc-xquery40-ItemType-FunctionType"></a><code><a href="#prod-xquery40-FunctionType">FunctionType</a></code></td>
                         <td>::=</td>
                         <td><code>
-                              <a href="#doc-xquery40-Annotation">Annotation</a>*  (<a href="#prod-xquery40-AnyFunctionType">AnyFunctionType</a>
+                              <a href="#prod-xquery40-FunctionAssertion">FunctionAssertion</a>*  (<a href="#prod-xquery40-AnyFunctionType">AnyFunctionType</a>
                               <br>|  <a href="#prod-xquery40-TypedFunctionType">TypedFunctionType</a>)</code></td>
                      </tr>
                   </tbody>
@@ -6836,8 +6851,12 @@ types</b> (such as <code>xs:integer</code>) and function types
                      types are <code>xs:QName</code>, <code>xs:NOTATION</code>, types
                      derived by restriction from <code>xs:QName</code> or
                      <code>xs:NOTATION</code>, list types that have a namespace-sensitive
-                     item type, and union types with a namespace-sensitive type in their
-                     transitive membership.<span class="definition">]</span>
+                     item type, union types with a namespace-sensitive type in their
+                     transitive membership, and any map type, array type, or record type
+                     that references a namespace-sensitive type. Function types whose signature references
+                     a namespace-sensitive type are not classed as namespace-sensitive,
+                     because there are no operations involving such function types that are sensitive
+                     to the namespace context.<span class="definition">]</span>
                </p>
                   <p>It is not possible to convert between the lexical space and the value space 
                   of a <a title="namespace-sensitive" class="termref" href="#dt-namespace-sensitive">namespace-sensitive</a> type without knowledge of 
@@ -6846,6 +6865,10 @@ types</b> (such as <code>xs:integer</code>) and function types
                   some error conditions that occur only with <a title="namespace-sensitive" class="termref" href="#dt-namespace-sensitive">namespace-sensitive</a> values. For instance, casting to a <a title="namespace-sensitive" class="termref" href="#dt-namespace-sensitive">namespace-sensitive</a> type raises 
                   a <a title="type error" class="termref" href="#dt-type-error">type error</a>
                   [<a href="https://qt4cg.org/specifications/xpath-functions-40/Overview.html#ERRFONS0004" title="err:FONS0004">err:FONS0004</a>]<sup><small>FO40</small></sup> if the namespace bindings for the result cannot be determined. </p>
+                  <p>Casting (of strings or <code>xs:untypedAtomic</code> values) to namespace-sensitive
+               types is permitted, and uses the namespace bindings in the static context of the cast
+               operation. By contrast, coercion of strings and <code>xs:untypedAtomic</code> values 
+               to namespace-sensitive types is not allowed [<a href="#ERRXPTY0117" title="err:XPTY0117">err:XPTY0117</a>].</p>
                </div>
                <div class="div3">
                   
@@ -7322,7 +7345,7 @@ declare variable $orange-fruit as my:fruit := "orange";</pre>
                      <div class="note">
                         <p class="prefix"><b>Note:</b></p>
                         <p>
-                        <a title="substitution group" class="termref" href="#dt-substitution-group">Substitution groups</a> do not affect the semantics of <a href="#doc-xquery40-ElementNodeType"></a>.</p>
+                        <a title="substitution group" class="termref" href="#dt-substitution-group">Substitution groups</a> do not affect the semantics of an <a href="#doc-xquery40-ElementNodeType">ElementNodeType</a>.</p>
                      </div>
                      <p>An <a href="#doc-xquery40-ElementNodeType">ElementNodeType</a>
                      <var>ET</var> matches an item <var>E</var> if the following conditions
@@ -7923,12 +7946,12 @@ name.</p>
     attribute declaration found in the <a title="in-scope attribute declarations" class="termref" href="#dt-is-attrs">in-scope attribute declarations</a>.
   </p>
                         <p>
-    The <a href="#prod-xquery40-AttributeName">AttributeName</a> of a <a href="#doc-xquery40-SchemaAttributeNodeType"></a>
+    The <a href="#prod-xquery40-AttributeName">AttributeName</a> of a <a href="#doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType</a>
     has its prefixes expanded to a namespace URI by means of the
     <a title="statically known namespaces" class="termref" href="#dt-static-namespaces">statically known namespaces</a>. If unprefixed, an
     <a href="#prod-xquery40-AttributeName">AttributeName</a> is in no namespace.
 
-    If the <a href="#prod-xquery40-AttributeName">AttributeName</a> specified in the <a href="#doc-xquery40-SchemaAttributeNodeType"></a>
+    If the <a href="#prod-xquery40-AttributeName">AttributeName</a> specified in the <a href="#doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType</a>
     is not found in the <a title="in-scope attribute declarations" class="termref" href="#dt-is-attrs">in-scope attribute declarations</a>, a
     <a title="static error" class="termref" href="#dt-static-error">static error</a> is raised [<a href="#ERRXPST0008" title="err:XPST0008">err:XPST0008</a>].
   </p>
@@ -7987,7 +8010,7 @@ name.</p>
                         </li>
                         <li>
                            <p>The function assertions <code>%public</code>
-                     and <code>%private</code> are defined.<i>&nbsp;&nbsp;[Issue <a href="https://github.com/qt4cg/qtspecs/issues/3094">3094</a>&nbsp;&nbsp;29 November 2026]</i></p>
+                     and <code>%private</code> are defined.<i>&nbsp;&nbsp;[Issue <a href="https://github.com/qt4cg/qtspecs/issues/3094">3094</a>&nbsp;PR <a href="https://github.com/qt4cg/qtspecs/pull/3121">3121</a>&nbsp;29 November 2026]</i></p>
                         </li>
                      </ol>
                   </div>
@@ -8000,15 +8023,24 @@ name.</p>
                            <td><a id="doc-xquery40-FunctionType"></a><code><a href="#prod-xquery40-FunctionType">FunctionType</a></code></td>
                            <td>::=</td>
                            <td><code>
-                                 <a href="#doc-xquery40-FunctionType-Annotation">Annotation</a>*  (<a href="#doc-xquery40-FunctionType-AnyFunctionType">AnyFunctionType</a>
+                                 <a href="#doc-xquery40-FunctionType-FunctionAssertion">FunctionAssertion</a>*  (<a href="#doc-xquery40-FunctionType-AnyFunctionType">AnyFunctionType</a>
                                  <br>|  <a href="#doc-xquery40-FunctionType-TypedFunctionType">TypedFunctionType</a>)</code></td>
+                        </tr>
+                     </tbody>
+                     <tbody>
+                        <tr style="vertical-align:baseline;">
+                           <td><a id="doc-xquery40-FunctionType-FunctionAssertion"></a><code><a href="#prod-xquery40-FunctionAssertion">FunctionAssertion</a></code></td>
+                           <td>::=</td>
+                           <td><code>
+                                 <a href="#doc-xquery40-FunctionType-Annotation">Annotation</a>
+                                 </code></td>
                         </tr>
                      </tbody>
                      <tbody>
                         <tr style="vertical-align:baseline;">
                            <td><a id="doc-xquery40-FunctionType-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                            <td>::=</td>
-                           <td><code>"%"  <a href="#doc-xquery40-FunctionType-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                           <td><code>"%"  <a href="#doc-xquery40-FunctionType-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                         </tr>
                      </tbody>
                      <tbody>
@@ -8054,8 +8086,27 @@ name.</p>
                   </table>
                   <p>The keywords <code>function</code> and <code>fn</code> are synonyms.</p>
                   <p class="xquery">If the <a href="#doc-xquery40-FunctionType">FunctionType</a> contains an 
-               <a href="#doc-xquery40-Annotation">Annotation</a>, then this is interpreted as a
+               <a href="#prod-xquery40-FunctionAssertion">FunctionAssertion</a>, then this is interpreted as a
                <a title="function assertion" class="termref" href="#dt-function-assertion">function assertion</a>, as described below.</p>
+                  <div class="note">
+                     <p class="prefix"><b>Note:</b></p>
+                     <p>The syntax for a function assertion is the same as the syntax for an
+               <a href="#doc-xquery40-Annotation">Annotation</a>, but the two concepts are distinct.</p>
+                  </div>
+                  <p class="xquery">Annotations and assertions in namespaces other than <code>http://www.w3.org/2012/xquery</code>
+               have an <a title="implementation defined" class="termref" href="#dt-implementation-defined">implementation defined</a> effect on the matching rules. Such an annotation
+               on a function item may extend or restrict the set of function items that match a given function type,
+               relative to the rules that would apply in the absence of the annotation. Similarly, an assertion 
+               in such a namespace that appears in a function type may extend or restrict the matching rules
+               that would apply in the absence of the assertion.</p>
+                  <div class="note">
+                     <p class="prefix"><b>Note:</b></p>
+                     <p>For example, the XQuery Update Facility defines a function annotation <code>%updating</code>
+               whose effect is that a function item bearing this annotation does not match a function type unless
+               the function type carries the assertion <code>%updating</code>.</p>
+                  </div>
+                  <p class="xquery">The following rules therefore apply only in the absence of annotations and assertions,
+               other than annotations and assertions whose semantics are defined in this specification.</p>
                   <p>An <a href="#prod-xquery40-AnyFunctionType">AnyFunctionType</a>
     matches any <a title="function item" class="termref" href="#dt-function-item">function item</a>, including a map or an array. For example,
     the following expressions all return true:</p>
@@ -8168,26 +8219,33 @@ name.</p>
                   </ul>
                   <p id="id-function-assertion" class="xquery">
                   <a id="dt-function-assertion" title="function assertion"><span class="definition">[Definition:&nbsp;</span></a> A
-    <b>function assertion</b> is a predicate that restricts the
+    <b>function assertion</b> is a predicate that restricts or extends the
     set of functions matched by a FunctionType. It uses the same
-    syntax as <a href="#id-annotations"><b>5.15 Annotations</b></a>.<span class="definition">]</span>
+    syntax as an <a href="#doc-xquery40-Annotation">Annotation</a>, but the semantics are unrelated.<span class="definition">]</span>
                      XQuery 4.0 defines the following function assertions:</p>
                   <ul class="xquery">
                      <li>
                         <p>
-                        <code>%private</code> is satisfied by a <a title="function item" class="termref" href="#dt-function-item">function item</a>
+                        <code>%private</code> is satisfied only by a <a title="function item" class="termref" href="#dt-function-item">function item</a>
                      whose annotations include a <code>%private</code> annotation.</p>
                      </li>
                      <li>
                         <p>
-                        <code>%public</code> is satisfied by a <a title="function item" class="termref" href="#dt-function-item">function item</a>
+                        <code>%public</code> is satisfied by any <a title="function item" class="termref" href="#dt-function-item">function item</a>
                      whose annotations do not include a <code>%private</code> annotation.</p>
                      </li>
                   </ul>
                   <p class="xquery">Other specifications in the XQuery family may define further
                   function assertions.</p>
+                  <div class="note">
+                     <p class="prefix"><b>Note:</b></p>
+                     <p>The XQuery Update Facility, for example, defines the assertion
+               <code>%updating</code>.</p>
+                  </div>
                   <p class="xquery">If the name of a function assertion is written as a <a title="lexical QName" class="termref" href="#dt-qname">lexical QName</a>,
                   then it is expanded using the <a title="default annotation namespace rule" class="termref" href="#dt-default-annotation-namespace-rule">default annotation namespace rule</a>.</p>
+                  <p class="xquery">An assertion with no argument list, for example <code>%public</code>, is defined to be
+               equivalent to an assertion having an empty argument list (in this case, <code>%public()</code>).</p>
                   <div class="note">
                      <p class="prefix"><b>Note:</b></p>
                      <p>The function assertions <code>%public</code> and <code>%private</code>
@@ -8218,11 +8276,11 @@ name.</p>
                      <p>Although function assertions use the same syntax as
     annotations, they are not directly related to annotations,
     except where this specification says otherwise. If an
-    implementation defines the annotation <code>blue</code> and uses it in
+    implementation defines the annotation <code>%safe</code> and uses it in
     function declarations, there is no guarantee that it will also
-    define a function assertion <code>blue</code>, or that a function
-    assertion named <code>blue</code> matches a function declared with
-    the annotation <code>blue</code>. Of course, an implementation
+    define a function assertion <code>%safe</code>, or that a function
+    assertion named <code>%safe</code> will match a function declared with
+    the annotation <code>%safe</code>. Of course, an implementation
     that does so may be more intuitive to users.</p>
                   </div>
                   <p class="xquery">
@@ -8231,6 +8289,27 @@ name.</p>
 
   
   </p>
+                  <div class="example">
+                     
+                     <div class="exampleHeader"><a id="d2e10476"></a>Example: An Implementation-Defined Function Assertion</div>
+                     <p>An implementation might allow a user-defined function to
+                  carry the annotation <code>%perf:budget(50)</code> to indicate that
+                  the function is expected to complete execution within 50ms.
+                  It might include some kind of internal monitoring to enforce this limit.</p>
+                     <p>A user-defined higher-order function might then allow one of its parameters
+                  to be a callback function, and might require the callback function
+                  to execute within 100ms. It could specify this by declaring the the parameter as,
+                  say, <code>$callback as %perf:budget(100) function (xs:string) as xs:boolean</code>.
+                  The implementation would be expected to recognize that a function declared
+                  with the annotation <code>%perf:budget(50)</code> satisfies the assertion
+                  <code>%perf:budget(100)</code>. A function with no <code>%perf:budget</code>
+                  annotation, or with the annotation <code>%perf:budget(200)</code>, would
+                  not be accepted.</p>
+                     <p>In this example the assertion and the annotation are closely related, to
+                  the extent of having the same name. However, this is not a requirement.
+                  A similar assertion might, for example, limit the number of items in the
+                  supplied value of the first argument of a function call.</p>
+                  </div>
                </div>
                <div class="div3">
                   
@@ -8238,7 +8317,7 @@ name.</p>
                   <p>A <a href="#doc-xquery40-MapType">MapType</a> designates an item type that
                either matches any map, or that matches maps whose keys and values
                are constrained to specific types.</p>
-                  <a id="d2e10419"></a><table class="scrap">
+                  <a id="d2e10509"></a><table class="scrap">
                      <tbody>
                         <tr style="vertical-align:baseline;">
                            <td><a id="doc-xquery40-MapType"></a><code><a href="#prod-xquery40-MapType">MapType</a></code></td>
@@ -8643,7 +8722,8 @@ name.</p>
                   <code>{ "r": 0e0, "i": 0e0 }</code>
                   (see <a href="#id-item-coercion-rules"><b>3.4.1 Item Coercion Rules</b></a>). 
                A map containing an entry whose key is not the name of a declared field cannot be coerced
-               to the record type; a cast expression can be used instead (see <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>).</p>
+               to the record type; a cast expression can be used instead 
+               (see <a href="#id-casting-to-simple-record"><b>4.21.3.7 Casting to a Simple Record Type</b></a>).</p>
                      <div class="note">
                         <p class="prefix"><b>Note:</b></p>
                         <p>One of the motivations for introducing record types is to enable better pattern matching
@@ -8651,8 +8731,9 @@ name.</p>
 		             around XML element names. JSON has no direct equivalent of XML’s element names; matching a JSON object
 		             such as <code>{ longitude: 130.2, latitude: 53.4 }</code> relies instead on recognizing the property
 		             names appearing in the object. XSLT 4.0, by integrating record types into pattern matching syntax,
-		             allows such an object to be matched with a pattern of the form 
-		                <code>match="~record(longitude, latitude)"</code>
+		             allows such an object to be matched with a map pattern of the form 
+		                <code>match="map{longitude, latitude}"</code> or a labeled record pattern
+                  such as <code>match="record(geo:position)"</code>
                      </p>
                      </div>
                      <div class="note">
@@ -9674,7 +9755,7 @@ name.</p>
                            <var>B</var>.</p>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e12870"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e12963"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -9698,7 +9779,7 @@ name.</p>
                            </code>.</p>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e12915"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e13008"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -9796,7 +9877,7 @@ name.</p>
                               <var>A</var> is an <a href="#prod-xquery40-XNodeType">XNodeType</a> and <var>B</var> is <code>xnode()</code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13125"></a>Example:</div>
+                                 <div class="exampleHeader"><a id="d2e13218"></a>Example:</div>
                                  <p>
                                  <code>comment() ⊆ xnode()</code>
                               </p>
@@ -9808,7 +9889,7 @@ name.</p>
                               and <var>B</var> is <code>processing-instruction()</code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13149"></a>Example:</div>
+                                 <div class="exampleHeader"><a id="d2e13242"></a>Example:</div>
                                  <p>
                                  <code>processing-instruction('pi') ⊆ processing-instruction()</code>
                               </p>
@@ -9851,7 +9932,7 @@ name.</p>
                               and <var>B</var> is <code>document-node()</code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13242"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13335"></a>Examples:</div>
                                  <p>
                                  <code>document-node(element(chap)) ⊆ document-node()</code>
                               </p>
@@ -9883,7 +9964,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13287"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13380"></a>Examples:</div>
                                  <p>
                                  <code>document-node(element(title)) ⊆ document-node(element(*))</code>.</p>
                                  <p>
@@ -9898,7 +9979,7 @@ name.</p>
                               </code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13326"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13419"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -9994,7 +10075,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13525"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13618"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10075,7 +10156,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13633"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13726"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10135,7 +10216,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13718"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13811"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10242,7 +10323,7 @@ name.</p>
                               </code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e13899"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e13992"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10309,7 +10390,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e14004"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e14097"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10373,7 +10454,7 @@ name.</p>
                               </ol>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e14088"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e14181"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10490,7 +10571,7 @@ name.</p>
                               </code>.</p>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e14300"></a>Examples:</div>
+                                 <div class="exampleHeader"><a id="d2e14393"></a>Examples:</div>
                                  <ul>
                                     <li>
                                        <p>
@@ -10563,11 +10644,15 @@ name.</p>
                      <div class="changes">
                         <p class="changesHeading">
         Changes in 4.0
-        (<a href="#id-coercion-rules">next</a> | <a href="#id-item-subtype-attributes">previous</a>)</p>
+        (<a href="#id-assertions-subtype">next</a> | <a href="#id-item-subtype-attributes">previous</a>)</p>
                         <ol>
                            <li>
                               <p>Function parameter types are now invariant rather than
                      contravariant.<i>&nbsp;&nbsp;[Issue <a href="https://github.com/qt4cg/qtspecs/issues/2923">2923</a>&nbsp;PR <a href="https://github.com/qt4cg/qtspecs/pull/3100">3100</a>&nbsp;20 November 2026]</i></p>
+                           </li>
+                           <li>
+                              <p>The effect of implementation-defined assertions
+                     on the function subtyping rules has been clarified.<i>&nbsp;&nbsp;[Issue <a href="https://github.com/qt4cg/qtspecs/issues/3134">3134</a>&nbsp;PR <a href="https://github.com/qt4cg/qtspecs/pull/3135">3135</a>&nbsp;15 December 2026]</i></p>
                            </li>
                         </ol>
                      </div>
@@ -10581,26 +10666,35 @@ name.</p>
                               <li>
                                  <p>
                                  <var>A</var> is a <a href="#doc-xquery40-FunctionType">FunctionType</a>
-                                 <span class="xquery"> with annotations <code>[AnnotationsA]</code>
+                                 <span class="xquery"> with 
+                                 <a title="function assertion" class="termref" href="#dt-function-assertion">function assertions</a>
+                                    <var>P</var>
                                  </span>
                               </p>
                               </li>
                               <li>
                                  <p>
                                  <var>B</var> is <code>
-                                    <span class="xquery">[AnnotationsB]</span> fn(*)</code>
+                                    <span class="xquery">
+                                       <var>Q</var>
+                                    </span> fn(*)</code>
                               </p>
                               </li>
                               <li class="xquery">
                                  <p>
-                                 <code>subtype-assertions(AnnotationsA, AnnotationsB)</code>, 
-                              where <code>[AnnotationsB]</code> and <code>[AnnotationsA]</code> 
-                              are optional lists of one or more annotations.</p>
+                                 <code>subtype-assertions(<var>P</var>, <var>Q</var>)</code> is true, 
+                              where <code>
+                                    <var>P</var>
+                                 </code> and <code>
+                                    <var>Q</var>
+                                 </code> 
+                              are lists of zero or more <a title="function assertion" class="termref" href="#dt-function-assertion">function assertions</a>.
+                           (See <a href="#id-assertions-subtype"><b>3.3.3 The judgment subtype-assertions(P, Q)</b></a>.)</p>
                               </li>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14542"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e14655"></a>Example:</div>
                               <p>
                               <code>fn(xs:integer) as xs:string ⊆ fn(*)</code>
                            </p>
@@ -10612,20 +10706,31 @@ name.</p>
                               <li>
                                  <p>
                                  <var>A</var> is <code>
-                                    <span class="xquery">AnnotationsA </span>fn(<var>a<sub>1</sub></var>, <var>a<sub>2</sub></var>, ... <var>a<sub>M</sub></var>) as <var>R<sub>A</sub></var>
+                                    <span class="xquery">
+                                       <var>P</var>
+                                    </span>fn(<var>a<sub>1</sub></var>, <var>a<sub>2</sub></var>, ... <var>a<sub>M</sub></var>) as <var>R<sub>A</sub></var>
                                  </code>
                               </p>
                               </li>
                               <li>
                                  <p>
                                  <var>B</var> is <code>
-                                    <span class="xquery">AnnotationsB </span>fn(<var>b<sub>1</sub></var>, <var>b<sub>2</sub></var>, ... <var>b<sub>N</sub></var>) as <var>R<sub>B</sub></var>
+                                    <span class="xquery">
+                                       <var>Q</var>
+                                    </span>fn(<var>b<sub>1</sub></var>, <var>b<sub>2</sub></var>, ... <var>b<sub>N</sub></var>) as <var>R<sub>B</sub></var>
                                  </code>
                               </p>
                               </li>
                               <li class="xquery">
                                  <p>
-                                 <code>[AnnotationsB]</code> and <code>[AnnotationsA]</code> are optional lists of one or more annotations;</p>
+                                 <code>
+                                    <var>P</var>
+                                 </code> and <code>
+                                    <var>Q</var>
+                                 </code> 
+                                       are lists of zero or more <a title="function assertion" class="termref" href="#dt-function-assertion">function assertions</a>,
+                                       and <code>subtype-assertions(<var>P</var>, <var>Q</var>)</code> is true
+                                 (see <a href="#id-assertions-subtype"><b>3.3.3 The judgment subtype-assertions(P, Q)</b></a>);</p>
                               </li>
                               <li>
                                  <p>
@@ -10646,15 +10751,13 @@ name.</p>
                                  <span>and <code>
                                        <var>b<sub>p</sub></var> ⊑ <var>a<sub>p</sub></var>
                                     </code>
-                                 </span>
-                                 <span class="xquery">, and <code>subtype-assertions(AnnotationsA, AnnotationsB)</code>
-                                 </span>
-                              </p>
+                                 </span>.
+                                    </p>
                               </li>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14650"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e14777"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -10716,7 +10819,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14743"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e14870"></a>Example:</div>
                               <p>
                               <code>map(xs:integer, item()*) ⊆ map(*)</code>
                            </p>
@@ -10752,7 +10855,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14797"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e14924"></a>Example:</div>
                               <p>
                               <code>map(xs:long, item()) ⊆ map(xs:integer, item()+)</code>
                            </p>
@@ -10774,7 +10877,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14823"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e14950"></a>Example:</div>
                               <p>
                               <code>map(xs:long, xs:string?) ⊆ fn(*)</code>
                            </p>
@@ -10797,7 +10900,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14849"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e14976"></a>Example:</div>
                               <p>
                               <code>map(xs:long, xs:string?) ⊆ fn(xs:anyAtomicType) as item()*</code>
                            </p>
@@ -10830,7 +10933,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14896"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e15023"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -10876,7 +10979,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e14971"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e15098"></a>Example:</div>
                               <p>
                               <code>array(xs:integer) ⊆ array(*)</code>
                            </p>
@@ -10905,7 +11008,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15011"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e15138"></a>Example:</div>
                               <p>
                               <code>array(xs:integer) ⊆ array(xs:decimal+)</code>
                            </p>
@@ -10927,7 +11030,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15037"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e15164"></a>Example:</div>
                               <p>
                               <code>array(xs:integer) ⊆ fn(*)</code>
                            </p>
@@ -10949,7 +11052,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15063"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e15190"></a>Example:</div>
                               <p>
                               <code>array(*) ⊆ fn(xs:integer) as item()*</code>
                            </p>
@@ -10972,7 +11075,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15093"></a>Example:</div>
+                              <div class="exampleHeader"><a id="d2e15220"></a>Example:</div>
                               <p>
                               <code>array(xs:string) ⊆ fn(xs:integer) as xs:string</code>
                            </p>
@@ -11019,7 +11122,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15188"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e15315"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -11061,7 +11164,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15257"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e15384"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -11104,7 +11207,7 @@ name.</p>
                            </ol>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e15314"></a>Examples:</div>
+                              <div class="exampleHeader"><a id="d2e15441"></a>Examples:</div>
                               <ul>
                                  <li>
                                     <p>
@@ -11142,7 +11245,7 @@ name.</p>
                      </ul>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e15382"></a>Examples:</div>
+                        <div class="exampleHeader"><a id="d2e15509"></a>Examples:</div>
                         <p>Consider a labeled record type declared in XQuery as:</p>
                         <div class="exampleInner">
                            <pre>
@@ -11181,69 +11284,54 @@ declare record person(
                </div>
                <div class="div3 xquery">
                   
-                  <h4><a id="id-assertions-subtype"></a>3.3.3 <a href="#id-assertions-subtype" style="text-decoration: none">The judgment <code>subtype-assertions(AnnotationsA, AnnotationsB)</code>
+                  <h4><a id="id-assertions-subtype"></a>3.3.3 <a href="#id-assertions-subtype" style="text-decoration: none">The judgment <code>subtype-assertions(P, Q)</code>
                         </a></h4>
+                  <div class="changes">
+                     <p class="changesHeading">
+        Changes in 4.0
+        (<a href="#id-coercion-rules">next</a> | <a href="#id-item-subtype-functions">previous</a>)</p>
+                     <ol>
+                        <li>
+                           <p>The effect of implementation-defined assertions
+                     on the function subtyping rules has been clarified.<i>&nbsp;&nbsp;[Issue <a href="https://github.com/qt4cg/qtspecs/issues/3134">3134</a>&nbsp;PR <a href="https://github.com/qt4cg/qtspecs/pull/3135">3135</a>&nbsp;15 December 2026]</i></p>
+                        </li>
+                     </ol>
+                  </div>
                   <p>
-      The judgment <code>subtype-assertions(AnnotationsA, AnnotationsB)</code> determines if <code>AnnotationsA</code> is a subtype of <code>AnnotationsB</code>,
-      where <code>AnnotationsA</code> and <code>AnnotationsB</code> are annotation lists from two FunctionTypes.
-      It is defined to ignore function assertions in namespaces not understood by the XQuery
-      implementation. The function assertions <code>%public</code> and <code>%private</code>
-      cause <code>subtype-assertions()</code> to be false if <code>AnnotationsB</code> contains
-      one of them and <code>AnnotationsA</code> does not contain the same assertion; otherwise,
-      they have no effect on the result. For other assertions that are understood, their effect
-      on the result of <code>subtype-assertions()</code> is implementation defined.
-    </p>
-                  <p>
-      The following examples are some possible ways to define <code>subtype-assertions()</code> for some
-      implementation defined assertions in the <code>local</code> namespace. These examples 
-                  assume that some implementation uses annotations to label functions as 
-                  deterministic or nondeterministic, and treats deterministic functions 
-                  as a subset of nondeterministic functions. In this implementation, 
-                  nondeterministic functions are not a subset of deterministic functions.
-    </p>
-                  <ul>
-                     <li>
-                        <p>
-        AnnotationsA is
-        </p>
-                        <div class="exampleInner">
-                           <pre>%local:inline</pre>
-                        </div>
-                        <p>
-        It has no influence on the outcome of <code>subtype-assertions()</code>.
-      </p>
-                     </li>
-                     <li>
-                        <p>
-        AnnotationsA is
-        </p>
-                        <div class="exampleInner">
-                           <pre>%local:deterministic</pre>
-                        </div>
-                        <p>
-        AnnotationsB is
-        </p>
-                        <div class="exampleInner">
-                           <pre>%local:nondeterministic</pre>
-                        </div>
-                        <p>
-        Since deterministic functions are a subset of nondeterministic functions, <code>subtype-assertions()</code> is true.
-      </p>
-                     </li>
-                     <li>
-                        <p>
-        AnnotationsA contains
-        </p>
-                        <div class="exampleInner">
-                           <pre>%local:nondeterministic</pre>
-                        </div>
-                        <p>
-        AnnotationsB is empty.
-        If FunctionTypes without the <code>%local:nondeterministic</code> annotation only match deterministic functions,
-        <code>subtype-assertions()</code> must be false.
-      </p>
-                     </li>
-                  </ul>
+      The judgment <code>subtype-assertions(P, Q)</code>, where <var>P</var> and <var>Q</var>
+                  are lists of zero or more <a title="function assertion" class="termref" href="#dt-function-assertion">function assertions</a>,
+                  returns true if it can be guaranteed that a function item
+                  satisfying the set of assertions in <var>P</var> will also satisfy the set of
+                  assertions in <var>Q</var>.</p>
+                  <p>If any of the assertions in <var>P</var> or <var>Q</var> is <a title="implementation defined" class="termref" href="#dt-implementation-defined">implementation defined</a>
+               (that is, if the semantics of the assertion are not defined in this specification), then the effect
+               of the assertion on the subtyping rules is also <a title="implementation defined" class="termref" href="#dt-implementation-defined">implementation defined</a>.</p>
+                  <p>For example, an implementation that defines the assertion <code>%perf:budget(<var>N</var>)</code>
+               to match only function items carrying the annotation <code>%perf:budget(<var>M</var>)</code>
+               where <code>
+                     <var>M</var> ≤ <var>N</var>
+                  </code> should also define that a function type
+               having the assertion <code>%perf:budget(<var>N</var>)</code> is a subtype of a function
+               type with <code>%perf:budget(<var>M</var>)</code> if <code>
+                     <var>M</var> ≤ <var>N</var>
+                  </code>.
+               It is required that the relation between lists of assertions should be a total ordering.</p>
+                  <div class="note">
+                     <p class="prefix"><b>Note:</b></p>
+                     <p>An assertion may extend or restrict the set of function items that are matched. For example,
+               an implementation might define an annotation <code>%local:unsafe</code> whose effect is to
+               cause function items with this annotation to match a function type only if the function type
+               carries the assertion <code>%local:allow-unsafe(true())</code>. In this situation a function type
+               having the assertion <code>%local:allow-unsafe(false())</code> should be a subtype of a function 
+               type with the assertion <code>%local:allow-unsafe(true())</code>.</p>
+                  </div>
+                  <p>This specification defines the subtyping rules only for function types in which there are
+         no function assertions other than assertions whose semantics are defined in this specification.</p>
+                  <p>The function assertions <code>%public</code> and <code>%private</code>
+      cause <code>subtype-assertions(<var>P</var>, <var>Q</var>)</code> to be false if <var>Q</var> contains
+      one of them and <var>P</var> does not contain the same assertion.</p>
+                  <p>The specification also guarantees that <code>subtype-assertions(<var>P</var>, <var>Q</var>)</code>
+      is true if both assertion lists <var>P</var> and <var>Q</var> are empty.</p>
                </div>
             </div>
             <div class="div2">
@@ -11252,7 +11340,7 @@ declare record person(
                <div class="changes">
                   <p class="changesHeading">
         Changes in 4.0
-        (<a href="#id-function-coercion">next</a> | <a href="#id-item-subtype-functions">previous</a>)</p>
+        (<a href="#id-function-coercion">next</a> | <a href="#id-assertions-subtype">previous</a>)</p>
                   <ol>
                      <li>
                         <p>
@@ -11426,7 +11514,7 @@ declare record person(
                               are applied to <var>J</var> recursively
                               with <var>R</var> set to each of the alternatives in the
                               choice or union item type, in order, until an alternative is found that
-                              does not result in a type error; a type error is raised
+                              does not raise an error; an error is raised
                               only if all alternatives fail.</p>
                               <p>The error code used in the event of failure 
                               should be the error code arising from the
@@ -11823,7 +11911,7 @@ declare record person(
                            <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>.</p>
+                     see <a href="#id-casting-to-simple-record"><b>4.21.3.7 Casting to a Simple Record Type</b></a>.</p>
                         </div>
                      </li>
                      <li>
@@ -11921,7 +12009,7 @@ declare record person(
                            <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>.</p>
+                     see <a href="#id-casting-to-simple-record"><b>4.21.3.7 Casting to a Simple Record Type</b></a>.</p>
                         </div>
                      </li>
                      <li>
@@ -12790,7 +12878,8 @@ return $f(12.3)</pre>
                                  
                                  <p>Coercion to both record types fails, because the field <code>z</code>
                               is not declared in either of them: a type error is raised. The surplus entry can be
-                              discarded by casting the map to the first record type (see <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>).</p>
+                              discarded by casting the map to the first record type 
+                              (see <a href="#id-casting-to-simple-record"><b>4.21.3.7 Casting to a Simple Record Type</b></a>).</p>
                                  </td>
                            </tr>
                            <tr>
@@ -14091,7 +14180,7 @@ At evaluation time, the value of a variable reference is the value to which the 
             <div class="div2">
                
                <h3><a id="id-postfix-expression"></a>4.3 <a href="#id-postfix-expression" style="text-decoration: none">Postfix Expressions</a></h3>
-               <a id="d2e20070"></a><table class="scrap">
+               <a id="d2e20236"></a><table class="scrap">
                   <tbody>
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-PostfixExpr"></a><code><a href="#prod-xquery40-PostfixExpr">PostfixExpr</a></code></td>
@@ -14236,7 +14325,11 @@ At evaluation time, the value of a variable reference is the value to which the 
          to link clearly to the semantics of the different kinds of expression. For parsing
          purposes, the equivalent production rule:</p>
                   <div class="exampleInner">
-                     <pre>PostfixExpr := PrimaryExpr (Predicate | PositionalArgumentList | Lookup | "=?&gt;" NCName MethodArgumentList)*</pre>
+                     <pre>PostfixExpr := PrimaryExpr (
+                       Predicate | 
+                       PositionalArgumentList | 
+                       Lookup | 
+                       "=?&gt;" NCName MethodArgumentList)*</pre>
                   </div>
                   <p>(similar to the rule used in XPath 3.1) is probably more convenient.</p>
                </div>
@@ -14845,7 +14938,7 @@ At evaluation time, the value of a variable reference is the value to which the 
                            </ul>
                            <div class="example">
                               
-                              <div class="exampleHeader"><a id="d2e21363"></a>Example: A System Function</div>
+                              <div class="exampleHeader"><a id="d2e21529"></a>Example: A System Function</div>
                               <p>The following function call uses the function 
                                   <a href="#xpath-functions-40">[Functions and Operators 4.0]</a> section <a href="../xpath-functions-40/Overview.html#func-base-uri">12.1.1 fn:base-uri</a>.  Use of <code>SC</code> and <code>DC</code> and errors raised by this function are all defined in 
                                   <a href="#xpath-functions-40">[Functions and Operators 4.0]</a>.</p>
@@ -15196,7 +15289,7 @@ At evaluation time, the value of a variable reference is the value to which the 
                      </ol>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e21880"></a>Example: Derived Types and Nonlocal Variable Bindings</div>
+                        <div class="exampleHeader"><a id="d2e22046"></a>Example: Derived Types and Nonlocal Variable Bindings</div>
                         <p>
                         <code>$incr</code> is a nonlocal variable that is available within the function because 
                                        its variable binding has been added to the variable values of the function.  
@@ -15212,7 +15305,7 @@ return $f(5)</pre>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e21895"></a>Example: Using the Context Value in an Anonymous Function</div>
+                        <div class="exampleHeader"><a id="d2e22061"></a>Example: Using the Context Value in an Anonymous Function</div>
                         <p>The following example will raise a <a title="type error" class="termref" href="#dt-type-error">type error</a>
                         [<a href="#ERRXPDY0002" title="err:XPDY0002">err:XPDY0002</a>]:</p>
                         <div class="exampleInner">
@@ -15244,7 +15337,7 @@ return doc('wares.xml')/shop/article ! $vat(.)</pre>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e21917"></a>Example: Applying multiple functions</div>
+                        <div class="exampleHeader"><a id="d2e22083"></a>Example: Applying multiple functions</div>
                         <p>A dynamic function call can call zero or more functions with the same arguments, returning
                the <a title="sequence concatenation" class="termref" href="#dt-sequence-concatenation">sequence concatenation</a> of the result. For example:</p>
                         <div class="exampleInner">
@@ -15263,7 +15356,7 @@ return doc('wares.xml')/shop/article ! $vat(.)</pre>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e21939"></a>Example: Invoking a map wrapped in a JNode</div>
+                        <div class="exampleHeader"><a id="d2e22105"></a>Example: Invoking a map wrapped in a JNode</div>
                         <p>Consider the JSON text:</p>
                         <div class="exampleInner">
                            <pre>[
@@ -15452,7 +15545,7 @@ return doc('wares.xml')/shop/article ! $vat(.)</pre>
                         </div>
                         <div class="example">
                            
-                           <div class="exampleHeader"><a id="d2e22179"></a>Example: Partial Application of a System Function</div>
+                           <div class="exampleHeader"><a id="d2e22345"></a>Example: Partial Application of a System Function</div>
                            <p>The following partial function application creates a function 
                            item that computes the sum of squares of a sequence.</p>
                            <div class="exampleInner">
@@ -15579,7 +15672,7 @@ return $sum-of-squares(1 to 3)</pre>
                         </div>
                         <div class="example">
                            
-                           <div class="exampleHeader"><a id="d2e22334"></a>Example: Partial Application of an Anonymous Function</div>
+                           <div class="exampleHeader"><a id="d2e22500"></a>Example: Partial Application of an Anonymous Function</div>
                            <p>In the following example, <code>$f</code> is an anonymous function, and <code>$paf</code> is a partially applied function created from <code>$f</code>.</p>
                            <div class="exampleInner">
                               <pre>
@@ -15597,7 +15690,7 @@ return $paf(1 to 5)</pre>
                   a partial function application that returns a function, but the function it returns is neither a map nor an array.</p>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e22388"></a>Example: Partial Application of a Map</div>
+                     <div class="exampleHeader"><a id="d2e22554"></a>Example: Partial Application of a Map</div>
                      <p>The following partial function application converts a map to an equivalent function that is not a map.</p>
                      <div class="exampleInner">
                         <pre>let $a := { "A": 1, "B": 2 }(?)
@@ -15727,7 +15820,7 @@ return $a("A")</pre>
                   </div>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e22548"></a>Example: A Context-Dependent Named Function Reference</div>
+                     <div class="exampleHeader"><a id="d2e22714"></a>Example: A Context-Dependent Named Function Reference</div>
                      <p>Consider:</p>
                      <div class="exampleInner">
                         <pre>let $f := parse-xml("&lt;foo/&gt;")/*/fn:name#0
@@ -15865,7 +15958,7 @@ return parse-xml("&lt;bar/&gt;")/*/$f()</pre>
                         <tr style="vertical-align:baseline;">
                            <td><a id="doc-xquery40-InlineFunctionExpr-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                            <td>::=</td>
-                           <td><code>"%"  <a href="#doc-xquery40-InlineFunctionExpr-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                           <td><code>"%"  <a href="#doc-xquery40-InlineFunctionExpr-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                         </tr>
                      </tbody>
                      <tbody>
@@ -16971,7 +17064,7 @@ return $incrementors[2](4)</pre>
                         </li>
                      </ol>
                   </div>
-                  <a id="d2e24860"></a><table class="scrap">
+                  <a id="d2e25026"></a><table class="scrap">
                      <tbody>
                         <tr style="vertical-align:baseline;">
                            <td><a id="doc-xquery40-AxisStep"></a><code><a href="#prod-xquery40-AxisStep">AxisStep</a></code></td>
@@ -18620,10 +18713,10 @@ last <code>chapter</code> or <code>appendix</code> child of the context node.</p
                         <p>If the axis name is omitted from an <a title="axis step" class="termref" href="#dt-axis-step">axis step</a>, the default axis is
     <code>child</code>, with two exceptions:
 
-    (1) if the <a href="#doc-xquery40-NodeTest">NodeTest</a> in an axis step contains an 
+    (a) if the <a href="#doc-xquery40-NodeTest">NodeTest</a> in an axis step contains an 
                      <a href="#doc-xquery40-AttributeNodeType">AttributeNodeType</a> or <a href="#doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType</a> then the
     default axis is <code>attribute</code>;     
-    (2) if the <a href="#doc-xquery40-NodeTest">NodeTest</a> in an axis step is a <a href="#prod-xquery40-NamespaceNodeType"></a>
+    (b) if the <a href="#doc-xquery40-NodeTest">NodeTest</a> in an axis step is a <a href="#prod-xquery40-NamespaceNodeType">NamespaceNodeType</a>
                      then the default axis is <code>namespace</code>.
 
     For example, the path expression <code>section/para</code> is an abbreviation for <code>child::section/child::para</code>, and the path
@@ -18870,7 +18963,7 @@ every <code>section</code> element that has a parent that is either a <code>chap
             JSONPath, which is an XPath-like language design for querying JSON.</p>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e28366"></a>Example: Comparison with JSONPath</div>
+                     <div class="exampleHeader"><a id="d2e28533"></a>Example: Comparison with JSONPath</div>
                      <p>This example provides XPath equivalents to some examples given in the
                   JSONPath specification <a href="#RFC9535">[RFC9535]</a>.</p>
                      <p>The examples query the result of parsing the following JSON value, representing
@@ -23588,7 +23681,7 @@ return processing-instruction { $target } { "beep" }</pre>
                   <div class="div4">
                      
                      <h5><a id="id-computed-comments"></a>4.12.3.6 <a href="#id-computed-comments" style="text-decoration: none">Computed Comment Constructors</a></h5>
-                     <a id="d2e35683"></a><table class="scrap">
+                     <a id="d2e35850"></a><table class="scrap">
                         <tbody>
                            <tr style="vertical-align:baseline;">
                               <td><a id="doc-xquery40-CompCommentConstructor"></a><code><a href="#prod-xquery40-CompCommentConstructor">CompCommentConstructor</a></code></td>
@@ -24943,7 +25036,7 @@ let $y := $expr2</pre>
                         </div>
                         <div class="example">
                            
-                           <div class="exampleHeader"><a id="d2e37890"></a>Example:</div>
+                           <div class="exampleHeader"><a id="d2e38057"></a>Example:</div>
                            <p>The expression:</p>
                            <div class="exampleInner">
                               <pre>let $($a, $b as xs:integer, $local:c) := (2, 4, 6)
@@ -24962,7 +25055,7 @@ return $a + $b + $local:c</pre>
                         <p>&nbsp;</p>
                         <div class="example">
                            
-                           <div class="exampleHeader"><a id="d2e37903"></a>Example:</div>
+                           <div class="exampleHeader"><a id="d2e38070"></a>Example:</div>
                            <p>Consider the element <var>$E</var> := <code>&lt;e A="p q r" B="x y z"/&gt;</code>.</p>
                            <p>Then consider the expression:</p>
                            <div class="exampleInner">
@@ -25004,7 +25097,7 @@ return $a + $b + $local:c</pre>
                         <p>&nbsp;</p>
                         <div class="example">
                            
-                           <div class="exampleHeader"><a id="d2e38027"></a>Example:</div>
+                           <div class="exampleHeader"><a id="d2e38194"></a>Example:</div>
                            <p>Consider transforming the string <code>"Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5"</code>
                      (notation for the start of a chess game) to the form 
                      <code>([ "Nf3", "Nf6" ], [ "c4", "g6" ], [ "Nc3", "Bg7" ], [ "d4", "O-O" ], [ "Bf4", "d5" ])</code>.
@@ -25062,7 +25155,7 @@ local:grouped-moves(tokenize("Nf3 Nf6 c4 g6 Nc3 Bg7 d4 O-O Bf4 d5"))</pre>
                               </div>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e38157"></a>Example:</div>
+                                 <div class="exampleHeader"><a id="d2e38324"></a>Example:</div>
                                  <p>The expression:</p>
                                  <div class="exampleInner">
                                     <pre>let $[$a, $b as xs:integer, $local:c] := [ 2, 4, 6 ]
@@ -25126,7 +25219,7 @@ return $a + $b + $local:c</pre>
                               </div>
                               <div class="example">
                                  
-                                 <div class="exampleHeader"><a id="d2e38293"></a>Example:</div>
+                                 <div class="exampleHeader"><a id="d2e38460"></a>Example:</div>
                                  <p>The expression:</p>
                                  <div class="exampleInner">
                                     <pre>let ${$a, $b as xs:integer, $local:c} := { "a": 2, "b": 4, "c": 6, "d": 8 }
@@ -27099,7 +27192,7 @@ item, and can appear as an item in a sequence.</p>
                   in the input.</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e41207"></a>Example: Constructing a fixed map</div>
+                        <div class="exampleHeader"><a id="d2e41374"></a>Example: Constructing a fixed map</div>
                         <p>The following expression constructs a map with seven entries:</p>
                         <div class="exampleInner"><a id="map-weekdays"></a><pre>
 {
@@ -27116,7 +27209,7 @@ item, and can appear as an item in a sequence.</p>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e41212"></a>Example: Constructing a map with conditional entries</div>
+                        <div class="exampleHeader"><a id="d2e41379"></a>Example: Constructing a map with conditional entries</div>
                         <p>The following expression constructs a map with either five or seven entries,
                   depending on a supplied condition:</p>
                         <div class="exampleInner">
@@ -27154,7 +27247,7 @@ item, and can appear as an item in a sequence.</p>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e41220"></a>Example: Constructing a map from JNodes</div>
+                        <div class="exampleHeader"><a id="d2e41387"></a>Example: Constructing a map from JNodes</div>
                         <p>The following expression constructs a map from the results of a JNode traversal:</p>
                         <div class="exampleInner">
                            <pre>
@@ -27176,7 +27269,7 @@ return { $persons/*/* }</pre>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e41228"></a>Example: Constructing a map to index nodes</div>
+                        <div class="exampleHeader"><a id="d2e41395"></a>Example: Constructing a map to index nodes</div>
                         <p>The following expression (which uses two nested map constructors)
                   constructs a map that indexes employees by the value 
                   of their <code>@id</code> attribute:</p>
@@ -27187,7 +27280,7 @@ return { $persons/*/* }</pre>
                      <p>&nbsp;</p>
                      <div class="example">
                         
-                        <div class="exampleHeader"><a id="d2e41237"></a>Example: Constructing nested maps</div>
+                        <div class="exampleHeader"><a id="d2e41404"></a>Example: Constructing nested maps</div>
                         <p>Maps can nest, and can contain any XDM value. Here is an example of a nested map with values that can be string values, numeric values, or arrays:</p>
                         <div class="exampleInner"><a id="map-book"></a><pre>
 
@@ -28474,7 +28567,7 @@ return $lib =?&gt; product((1.2, 1.3, 1.4))</pre>
                   </div>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e43481"></a>Example: Chaining method calls</div>
+                     <div class="exampleHeader"><a id="d2e43648"></a>Example: Chaining method calls</div>
                      <p>In the example above, <code>$rectangle =?&gt; area()</code>, <code>$rectangle</code>
                is typically a single map, and <code>area</code> is the key of one of the entries in the map, the value
                of the entry being a function item that takes the map as its implicit first argument. 
@@ -29726,8 +29819,7 @@ matching</a>; otherwise it returns <code>false</code>. For example:</p>
             not <code>xs:positiveInteger</code>. For similar reasons, <code>xs:untypedAtomic("red") instance of
             enum("red", "green", "blue")</code> returns false.</p>
                      <p>On such occasions, a <code>castable as</code> test may be more appropriate:
-            see <a href="#id-castable"><b>4.21.4 Castable</b></a>
-                  </p>
+            see <a href="#id-castable"><b>4.21.4 Castable</b></a>.</p>
                   </div>
                </div>
                <div class="div3 xquery">
@@ -30107,12 +30199,12 @@ input expression is called the <b>input type</b>. </p>
                         <a href="#doc-xquery40-RecordType">RecordType</a> (for example <code>record(x as xs:double, y as xs:double)</code>)<span>,
                      or the type <code>record(*)</code>
                         </span>. Casting to a simple record
-                     type is described in <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>.</p>
+                     type is described in <a href="#id-casting-to-simple-record"><b>4.21.3.7 Casting to a Simple Record Type</b></a>.</p>
                      </li>
                      <li>
                         <p>The name of a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>
                   defined in the <a title="static context" class="termref" href="#dt-static-context">static context</a>. Casting to a labeled record
-                     type is described in <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>.</p>
+                     type is described in <a href="#id-casting-to-labeled-record"><b>4.21.3.8 Casting to a Labeled Record Type</b></a>.</p>
                      </li>
                      <li>
                         <p>The name of a <a title="named item type" class="termref" href="#dt-named-item-type">named item type</a>
@@ -30420,34 +30512,20 @@ input expression is called the <b>input type</b>. </p>
                   </div>
                   <div class="div4">
                      
-                     <h5><a id="casting-to-record"></a>4.21.3.7 <a href="#casting-to-record" style="text-decoration: none">Casting to a Record Type</a></h5>
-                     <p>The target type of a cast expression may be a <a href="#doc-xquery40-RecordType">RecordType</a>. This
-                  can be either a <a title="simple record type" class="termref" href="#dt-simple-record-type">simple record type</a>, for example
-                  <code>record(x as xs:integer, y as item()*)</code>, or <code>record(*)</code>, or
-                  the name of a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>. 
-               </p>
+                     <h5><a id="id-casting-to-simple-record"></a>4.21.3.7 <a href="#id-casting-to-simple-record" style="text-decoration: none">Casting to a Simple Record Type</a></h5>
+                     <p>The target type of a cast expression may be a <a href="#doc-xquery40-RecordType">RecordType</a>.
+                  This section describes casting to a <a title="simple record type" class="termref" href="#dt-simple-record-type">simple record type</a>
+                  such as <code>record(name as xs:string, size as xs:integer)</code>. Casting
+                  to <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record types</a> is
+                  described in <a href="#id-casting-to-labeled-record"><b>4.21.3.8 Casting to a Labeled Record Type</b></a>.</p>
                      <p>Casting follows the steps below:</p>
                      <ol class="enumar">
                         <li>
-                           <p>If the target type is an <a href="#prod-xquery40-AnyRecordType">AnyRecordType</a> (<code>record(*)</code>), the input
-                     is <a title="coercion rules" class="termref" href="#dt-coercion-rules">coerced</a> to the required type <code>record(*)</code>
-                     or <code>record(*)?</code> (depending on the presence of 
-                     the <code>?</code> symbol at the end of the <a href="#prod-xquery40-CastTarget">CastTarget</a>).
-                     Call the result <var>R<sub>0</sub></var>.
-                     If coercion fails then a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>] is raised.
-                     If <var>R<sub>0</sub></var> is the empty sequence then the cast expression returns the empty sequence.</p>
-                           <div class="note">
-                              <p class="prefix"><b>Note:</b></p>
-                              <p>Because <code>record(*)</code> is an abstract type, there is no record type that the
-                     cast could construct; the effect of the cast is therefore to assert that the input is
-                     an optional <a title="record" class="termref" href="#dt-record">record</a>.</p>
-                           </div>
-                        </li>
-                        <li>
-                           <p>In all other cases, the input to the cast expression 
+                           <p>The input to the cast expression 
                      is first <a title="coercion rules" class="termref" href="#dt-coercion-rules">coerced</a> to the required type <code>map(*)</code>
                      or <code>map(*)?</code> (depending on the presence of 
-                     the <code>?</code> symbol at the end of the <a href="#prod-xquery40-CastTarget">CastTarget</a>).
+                     the <code>?</code> symbol at the end of the <a href="#prod-xquery40-CastTarget">CastTarget</a>),
+                        by following the rules in <a href="#casting-to-map"><b>4.21.3.6 Casting to a Map Type</b></a>.
                      Call the result <var>M<sub>0</sub></var>.
                      If coercion fails then a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>] is raised.
                      If <var>M<sub>0</sub></var> is the empty sequence then the cast expression returns the empty sequence.</p>
@@ -30457,34 +30535,28 @@ input expression is called the <b>input type</b>. </p>
                            <p>A new map <var>M<sub>1</sub></var> is created from <var>M<sub>0</sub></var> as follows:</p>
                            <p>For each field <var>F</var> in the definition of the target record type, 
                      if <var>K<sub>0</sub></var> is the name of the field (as a string)
-                     and <var>ST</var> is the required type of the field, then an entry
-                     (<var>K<sub>0</sub></var>, <var>V<sub>0</sub></var>) is created in <var>M<sub>1</sub></var> as follows:</p>
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K<sub>1</sub></var>, <var>V<sub>1</sub></var>) is created in <var>M<sub>1</sub></var> as follows:</p>
                            <ul>
                               <li>
-                                 <p>If <code>map:contains(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code> is true, let <var>V<sub>0</sub></var> be 
-                              <code>map:get(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code>:</p>
+                                 <p>
+                                 <var>K<sub>1</sub></var> is <var>K<sub>0</sub></var>.</p>
+                              </li>
+                              <li>
+                                 <p>If <code>map:contains(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code> is true, 
+                              let <var>V<sub>0</sub></var> be 
+                              <code>map:get(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code>
+                              </p>
                                  <ul>
                                     <li>
-                                       <p>If the target record type is a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>
-                              and <var>F</var> is declared <code>%fixed</code>:</p>
-                                       <ul>
-                                          <li>
-                                             <p>If <var>M<sub>0</sub></var> is an instance of the target record type<span class="xquery">
-                                    or of one of its <a title="base record type" class="termref" href="#dt-base-record-type">base record types</a>,
-                                    directly or indirectly</span>, then the result of evaluating the initializing
-                                    expression of <var>F</var> and coercing it to the required type <var>ST</var>;</p>
-                                          </li>
-                                          <li>
-                                             <p>Otherwise, a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>] is raised.</p>
-                                          </li>
-                                       </ul>
+                                       <p>If <var>V<sub>0</sub></var> matches <var>T</var>, then 
+                                 <var>V<sub>1</sub></var> is <var>V<sub>0</sub></var>;</p>
                                     </li>
                                     <li>
-                                       <p>Otherwise, if <var>V<sub>0</sub></var> matches <var>ST</var>, then <var>V<sub>0</sub></var>;</p>
-                                    </li>
-                                    <li>
-                                       <p>Otherwise, the result of casting <var>V<sub>0</sub></var> to the required type
-                                    <var>ST</var> by applying the rules of <a href="#casting-to-sequence-type"><b>4.21.3.4 Casting to a Sequence Type</b></a>.</p>
+                                       <p>Otherwise, <var>V<sub>1</sub></var> is the result of 
+                                    casting <var>V<sub>0</sub></var> to the required type
+                                    <var>T</var> by applying the rules of 
+                                    <a href="#casting-to-sequence-type"><b>4.21.3.4 Casting to a Sequence Type</b></a>.</p>
                                     </li>
                                  </ul>
                               </li>
@@ -30492,37 +30564,134 @@ input expression is called the <b>input type</b>. </p>
                                  <p>Otherwise:</p>
                                  <ul>
                                     <li>
-                                       <p>If the target record type is a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>
-                                    and if <var>F</var> has an initializing expression, then the result
-                                    of evaluating the initializing expression and coercing the result
-                                    to the required type <var>ST</var>.</p>
+                                       <p>If the empty sequence matches <var>T</var>, then
+                              <var>V<sub>1</sub></var> is the empty sequence;</p>
                                     </li>
                                     <li>
-                                       <p>Otherwise, the empty sequence; a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>]
-                               is raised if the empty sequence is not an instance of <var>ST</var>.</p>
+                                       <p>Otherwise, a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>]
+                               is raised.</p>
                                     </li>
                                  </ul>
                               </li>
                            </ul>
                         </li>
                         <li>
-                           <p>If the target record type is a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>
-                        that defines<span class="xquery">, or has a <a title="base record type" class="termref" href="#dt-base-record-type">base record type</a> that defines,
-                        directly or indirectly,</span> an <a href="https://qt4cg.org/specifications/xpath-datamodel-40/Overview.html#dt-integrity-constraint">integrity constraint</a><sup><small>DM</small></sup> (see <a href="#id-integrity-constraints"><b>3.2.10.2.2 Integrity Constraints</b></a>)
-                              then the constraint must be <a title="satisfied" class="termref" href="#dt-integrity-constraint-satisfied">satisfied</a>,
+                           <p>The result of the cast is the map <var>M<sub>1</sub></var>. The order of entries
+                  in <var>M<sub>1</sub></var> is as follows: first, the entries with keys that appear in <var>M<sub>0</sub></var>
+                  in the order of these keys in <var>M<sub>0</sub></var> (even if their values have been cast),
+                  followed by the entries for the remaining fields in the order of their declarations
+                  in the record type.</p>
+                        </li>
+                     </ol>
+                     <p>For example, <code>{ "first": "John", "middle": "Ignatius", "last": "Smith" } 
+                     cast as record(title, first, last)</code> returns 
+                  <code>{ "first": "John", "last": "Smith", "title": () }</code>.</p>
+                     <div class="note">
+                        <p class="prefix"><b>Note:</b></p>
+                        <p>Casting a map to a simple record type discards any entries in the map that do not
+               correspond to named fields in the record type.</p>
+                     </div>
+                  </div>
+                  <div class="div4">
+                     
+                     <h5><a id="id-casting-to-labeled-record"></a>4.21.3.8 <a href="#id-casting-to-labeled-record" style="text-decoration: none">Casting to a Labeled Record Type</a></h5>
+                     <p>This section describes casting of a value to a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>.
+                  Call the target labeled record type <var>L</var>.
+               </p>
+                     <p>Casting follows the steps below:</p>
+                     <ol class="enumar">
+                        <li>
+                           <p>The input to the cast expression (call it <var>S</var>) 
+                     is first <a title="coercion rules" class="termref" href="#dt-coercion-rules">coerced</a> to the required type <code>map(*)</code>
+                     or <code>map(*)?</code> (depending on the presence of 
+                     the <code>?</code> symbol at the end of the <a href="#prod-xquery40-CastTarget">CastTarget</a>),
+                        by following the rules in <a href="#casting-to-map"><b>4.21.3.6 Casting to a Map Type</b></a>.
+                     Call the result <var>M<sub>0</sub></var>.
+                     If coercion fails then a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>] is raised.
+                     If <var>M<sub>0</sub></var> is the empty sequence then the cast expression returns the empty sequence.</p>
+                           <p>Records are maps, so <var>M<sub>0</sub></var> may be a record.</p>
+                        </li>
+                        <li>
+                           <p>A new map <var>M<sub>1</sub></var> is created from <var>M<sub>0</sub></var> as follows:</p>
+                           <p>For each field <var>F</var> in the definition of <var>L</var>, 
+                     if <var>K<sub>0</sub></var> is the name of the field (as a string)
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K<sub>1</sub></var>, <var>V<sub>1</sub></var>) is created in <var>M<sub>1</sub></var> as follows:</p>
+                           <ul>
+                              <li>
+                                 <p>
+                                 <var>K<sub>1</sub></var> is <var>K<sub>0</sub></var>.</p>
+                              </li>
+                              <li>
+                                 <p>If <code>map:contains(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code> is true, let <var>V<sub>0</sub></var> be 
+                              <code>map:get(<var>M<sub>0</sub></var>, <var>K<sub>0</sub></var>)</code>:</p>
+                                 <ul>
+                                    <li>
+                                       <p>If <var>F</var> is declared <code>%fixed</code>:</p>
+                                       <ul>
+                                          <li>
+                                             <p>If <var>S</var> is an instance of <var>L</var> or of a
+                                          labeled record type of which <var>L</var> is a subtype, then <var>V<sub>1</sub></var>
+                                          is the result of evaluating the initializing
+                                    expression of <var>F</var> and coercing it to the required type <var>T</var>;</p>
+                                             <div class="note">
+                                                <p class="prefix"><b>Note:</b></p>
+                                                <p>It is an error for <var>S</var> to contain an entry whose key
+                                    is the name of a <code>%fixed</code> field in <var>L</var>, unless <var>S</var>
+                                    is an instance of some labeled record type in the type hierarchy of <var>L</var>
+                                    (this may be a subtype or supertype of <var>L</var>, or it may be a subtype
+                                    of a supertype). In all non-error cases the final value of the <code>%fixed</code>
+                                    field will be the value given by its initializing expression in <var>L</var>,
+                                    which may differ from the existing value in <var>S</var>.</p>
+                                             </div>
+                                          </li>
+                                          <li>
+                                             <p>Otherwise, a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>] is raised.</p>
+                                          </li>
+                                       </ul>
+                                    </li>
+                                    <li>
+                                       <p>Otherwise, if <var>V<sub>0</sub></var> matches <var>T</var>, then
+                                    <var>V<sub>1</sub></var> is <var>V<sub>0</sub></var>;</p>
+                                    </li>
+                                    <li>
+                                       <p>Otherwise, <var>V<sub>1</sub></var> is the result of casting <var>V<sub>0</sub></var> to the required type
+                                    <var>T</var> by applying the rules of <a href="#casting-to-sequence-type"><b>4.21.3.4 Casting to a Sequence Type</b></a>.</p>
+                                    </li>
+                                 </ul>
+                              </li>
+                              <li>
+                                 <p>Otherwise:</p>
+                                 <ul>
+                                    <li>
+                                       <p>If <var>F</var> has an initializing expression, then <var>V<sub>1</sub></var> is the result
+                                    of evaluating the initializing expression and coercing the result
+                                    to the required type <var>T</var>;</p>
+                                    </li>
+                                    <li>
+                                       <p>Otherwise, if the empty sequence matches <var>T</var> 
+                                     then <var>V<sub>1</sub></var> is the empty sequence;</p>
+                                    </li>
+                                    <li>
+                                       <p>Otherwise, a type error [<a href="#ERRXPTY0004" title="err:XPTY0004">err:XPTY0004</a>]
+                               is raised.</p>
+                                    </li>
+                                 </ul>
+                              </li>
+                           </ul>
+                        </li>
+                        <li>
+                           <p>If the target record type or any <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a> of which it
+                        is a subtype defines an <a href="https://qt4cg.org/specifications/xpath-datamodel-40/Overview.html#dt-integrity-constraint">integrity constraint</a><sup><small>DM</small></sup> (see <a href="#id-integrity-constraints"><b>3.2.10.2.2 Integrity Constraints</b></a>)
+                              then the constraint must be <a title="satisfied" class="termref" href="#dt-integrity-constraint-satisfied">satisfied</a> by <var>M<sub>1</sub></var>,
                         otherwise a dynamic error is raised
                         [<a href="#ERRXPDY0157" title="err:XPDY0157">err:XPDY0157</a>].</p>
                         </li>
                         <li>
-                           <p>If the target record type is a <a title="labeled record type" class="termref" href="#dt-labeled-record-type">labeled record type</a>,
-                  <var>M<sub>1</sub></var> is labeled with that record type. Otherwise, <var>M<sub>1</sub></var>
-                  is a map without a label: the entries for fields whose names are keys in <var>M<sub>0</sub></var>
-                  appear in the order of these keys in <var>M<sub>0</sub></var>, even if their values have been cast,
-                  followed by the entries for the remaining fields in the order of their declarations.</p>
+                           <p>Finally, <var>M<sub>1</sub></var> is labeled with the target labeled record type. The order of entries
+                  in the result is the order of fields in the record definition.</p>
                         </li>
                      </ol>
-                     <p>For example, <code>{ "first": "John", "middle": "Ignatius", "last": "Smith" } cast as record(title, first, last)</code> returns 
-                  <code>{ "first": "John", "last": "Smith", "title": () }</code>.</p>
                      <div class="note">
                         <p class="prefix"><b>Note:</b></p>
                         <p>Casting a record to a labeled record type that its
@@ -31030,7 +31199,7 @@ return $V</pre>
                      </li>
                   </ol>
                </div>
-               <a id="d2e47731"></a><table class="scrap">
+               <a id="d2e48032"></a><table class="scrap">
                   <tbody>
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-PipelineExpr"></a><code><a href="#prod-xquery40-PipelineExpr">PipelineExpr</a></code></td>
@@ -33332,7 +33501,7 @@ return (
     has been explicitly made available by a <a title="trusted" class="termref" href="#dt-trusted">trusted</a> caller.</p>
                <div class="example">
                   
-                  <div class="exampleHeader"><a id="d2e51422"></a>Example: Schema Information and Module Import</div>
+                  <div class="exampleHeader"><a id="d2e51723"></a>Example: Schema Information and Module Import</div>
                   <p>A module import does not import schema definitions from the imported module. In the
         following query, the type <code>geometry:triangle</code> is not defined, even if it is known in the
         imported module, so the variable declaration raises an error [<a href="#ERRXPST0051" title="err:XPST0051">err:XPST0051</a>]:</p>
@@ -33795,7 +33964,7 @@ return $node/xx:bing</pre>
                   </ol>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e52030"></a>Example: An Explicit Default Function Namespace Takes Precedence</div>
+                     <div class="exampleHeader"><a id="d2e52331"></a>Example: An Explicit Default Function Namespace Takes Precedence</div>
                      <p>Consider the following query:</p>
                      <div class="exampleInner">
                         <pre>declare default function namespace "urn:example";
@@ -33812,7 +33981,7 @@ f()</pre>
                   <p>&nbsp;</p>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e52046"></a>Example: Overriding Default Options</div>
+                     <div class="exampleHeader"><a id="d2e52347"></a>Example: Overriding Default Options</div>
                      <p>In the absence of an explicit default function namespace, 
             a function call with an unprefixed name will resolve to a user-defined function in
           preference to a standard function with the same local name. This fact can be exploited to achieve the
@@ -33848,7 +34017,7 @@ declare function round($value as xs:numeric?,
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#doc-xquery40-Annotation-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Annotation-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#doc-xquery40-Annotation-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Annotation-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                   </tbody>
                   <tbody>
@@ -33896,8 +34065,9 @@ declare function round($value as xs:numeric?,
                <p>In general there is no rule preventing two annotations on the same declaration having
     the same name, although this is disallowed for some specific annotations such as
     <code>%public</code> and <code>%private</code>. The order of annotations may be significant.</p>
-               <p>If there is no value associated with an annotation, the effective value is the empty sequence.
-    This is the case, for example, with the annotations <code>%public</code> and <code>%private</code>.</p>
+               <p>An annotation with no argument list is defined to be equivalent to the same annotation
+      with an empty argument list. The annotation <code>%public</code> is thus equivalent to 
+      <code>%public()</code>.</p>
                <p class="xquery"> A few annotations, such as <code>%public</code> and <code>%private</code>,
       have rules defined by this specification. Implementations may define further annotations, whose behavior is
         implementation-defined. For instance, if the <code>eg</code> prefix is bound to a namespace
@@ -33906,6 +34076,13 @@ declare function round($value as xs:numeric?,
         If the namespace URI of an annotation is not recognized by the 
         implementation, then the annotation has no effect, other than being available for inspection
         using the <a href="https://qt4cg.org/specifications/xpath-functions-40/Overview.html#func-function-annotations"><code>fn:function-annotations</code></a> function.</p>
+               <div class="note">
+                  <p class="prefix"><b>Note:</b></p>
+                  <p>Although this specification speaks of further annotations being defined by implementations,
+     in practice they may also be defined by third parties. For example, the XQuery Update specification
+     defines annotations <code>%updating</code> and <code>%simple</code>. These are
+     considered to be defined in the namespace <code>http://www.w3.org/2012/xquery</code>.</p>
+               </div>
                <p>Implementations may also provide 
       a way for users to define their own annotations.
         Implementations must not define annotations, or allow users to define annotations, in 
@@ -33923,6 +34100,14 @@ declare function round($value as xs:numeric?,
         <code>java:method</code> annotation to the string value <code>java.lang.Math.sin</code>. An implementation
       might define such annotations to facilitate calling external functions.
     </p>
+               <p>An <a title="implementation defined" class="termref" href="#dt-implementation-defined">implementation defined</a> function annotation may restrict or extend
+    the set of function types that match functions carrying this annotation.</p>
+               <p>For example, the function
+       annotation <code>%p:unsafe</code> might be defined so that a function item with this annotation 
+      does not match a function
+      type unless the function type includes the assertion <code>%p:allow-unsafe(true())</code> This
+      prevents an unsafe function being supplied as an argument to a higher order function that only
+      accepts safe functions.</p>
             </div>
             <div class="div2">
                
@@ -33965,7 +34150,7 @@ declare function round($value as xs:numeric?,
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-VarDecl-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#doc-xquery40-VarDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#doc-xquery40-VarDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                   </tbody>
                   <tbody>
@@ -34479,7 +34664,7 @@ declare context value as document-node()* := collection($uri);</pre>
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-FunctionDecl-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#doc-xquery40-FunctionDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#doc-xquery40-FunctionDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                   </tbody>
                   <tbody>
@@ -34572,7 +34757,7 @@ declare context value as document-node()* := collection($uri);</pre>
       sequence of <code>dept</code> elements.</p>
                <div class="example">
                   
-                  <div class="exampleHeader"><a id="d2e53297"></a>Example: Using a function, prepare a summary of employees that are located in Denver.</div>
+                  <div class="exampleHeader"><a id="d2e53622"></a>Example: Using a function, prepare a summary of employees that are located in Denver.</div>
                   <div class="exampleInner">
                      <pre>declare function local:summary($emps as element(employee)*) as element(dept)* { 
   for $no in distinct-values($emps/deptno) 
@@ -34909,7 +35094,7 @@ function smath:copySign($magnitude, $sign) external;</pre>
       recursive functions, whose bodies reference each other, are also allowed.</p>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e53765"></a>Example: A recursive function to compute the maximum depth of a document</div>
+                     <div class="exampleHeader"><a id="d2e54090"></a>Example: A recursive function to compute the maximum depth of a document</div>
                      <p>The following
       example declares a recursive function that computes the maximum depth of a node hierarchy, and
       calls the function to find the maximum depth of a particular document. The function
@@ -34931,7 +35116,7 @@ local:depth(doc("partlist.xml"))</pre>
                   <p>&nbsp;</p>
                   <div class="example">
                      
-                     <div class="exampleHeader"><a id="d2e53778"></a>Example: A recursive function with an optional parameter</div>
+                     <div class="exampleHeader"><a id="d2e54103"></a>Example: A recursive function with an optional parameter</div>
                      <p>The following variant passes the depth reached so far in an optional parameter,
           which the initial call omits:</p>
                      <div class="exampleInner">
@@ -34980,7 +35165,7 @@ local:depth(doc("partlist.xml"))</pre>
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-ItemTypeDecl-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#doc-xquery40-ItemTypeDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#doc-xquery40-ItemTypeDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                   </tbody>
                   <tbody>
@@ -35209,7 +35394,7 @@ declare type calc:item as (xs:double | calc:list);</pre>
                      <tr style="vertical-align:baseline;">
                         <td><a id="doc-xquery40-LabeledRecordTypeDecl-Annotation"></a><code><a href="#prod-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#doc-xquery40-LabeledRecordTypeDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#doc-xquery40-LabeledRecordTypeDecl-EQName">EQName</a>  ("("  (<a href="#doc-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                   </tbody>
                   <tbody>
@@ -35487,7 +35672,7 @@ declare %public function cx:complex(
         declaration. All rules that refer to the fields of a labeled record type,
         including the requirement for distinct names, the derivation of the constructor function
         (see <a href="#id-named-record-types"><b>5.20 Labeled Record Types</b></a>), the <a title="coercion rules" class="termref" href="#dt-coercion-rules">coercion rules</a>, and the rules
-        for casting (see <a href="#casting-to-record"><b>4.21.3.7 Casting to a Record Type</b></a>), apply to this combined list.</p>
+        for casting (see <a href="#id-casting-to-labeled-record"><b>4.21.3.8 Casting to a Labeled Record Type</b></a>), apply to this combined list.</p>
                   <p>As an exception, a field in the declaration may have the same name as a field of the base record type
           if both fields are declared <code>%fixed</code>. The field then replaces the inherited field
           at its position, and its initializing expression supplies the value of the field in instances
@@ -36657,7 +36842,7 @@ parent. </p>
                      <tr style="vertical-align:baseline;">
                         <td><a id="prod-xquery40-Annotation"></a><code><a href="#doc-xquery40-Annotation">Annotation</a></code></td>
                         <td>::=</td>
-                        <td><code>"%"  <a href="#prod-xquery40-EQName">EQName</a>  ("("  (<a href="#prod-xquery40-Constant">Constant</a> ++ ",")  ")")?</code></td>
+                        <td><code>"%"  <a href="#prod-xquery40-EQName">EQName</a>  ("("  (<a href="#prod-xquery40-Constant">Constant</a> ** ",")  ")")?</code></td>
                      </tr>
                      <tr style="vertical-align:baseline;">
                         <td><a id="prod-xquery40-AnyArrayType"></a><code>AnyArrayType</code></td>
@@ -37313,6 +37498,13 @@ parent. </p>
                               </code></td>
                      </tr>
                      <tr style="vertical-align:baseline;">
+                        <td><a id="prod-xquery40-FunctionAssertion"></a><code>FunctionAssertion</code></td>
+                        <td>::=</td>
+                        <td><code>
+                              <a href="#prod-xquery40-Annotation">Annotation</a>
+                              </code></td>
+                     </tr>
+                     <tr style="vertical-align:baseline;">
                         <td><a id="prod-xquery40-FunctionBody"></a><code>FunctionBody</code></td>
                         <td>::=</td>
                         <td><code>
@@ -37369,7 +37561,7 @@ parent. </p>
                         <td><a id="prod-xquery40-FunctionType"></a><code><a href="#doc-xquery40-FunctionType">FunctionType</a></code></td>
                         <td>::=</td>
                         <td><code>
-                              <a href="#prod-xquery40-Annotation">Annotation</a>*  (<a href="#prod-xquery40-AnyFunctionType">AnyFunctionType</a>
+                              <a href="#prod-xquery40-FunctionAssertion">FunctionAssertion</a>*  (<a href="#prod-xquery40-AnyFunctionType">AnyFunctionType</a>
                               <br>|  <a href="#prod-xquery40-TypedFunctionType">TypedFunctionType</a>)</code></td>
                      </tr>
                      <tr style="vertical-align:baseline;">
@@ -39339,7 +39531,7 @@ parent. </p>
                <div class="div3">
                   
                   <h4><a id="terminal-symbols"></a>A.3.1 <a href="#terminal-symbols" style="text-decoration: none">Terminal Symbols</a></h4>
-                  <a id="d2e61586"></a><table class="scrap">
+                  <a id="d2e61919"></a><table class="scrap">
                      <tbody>
                         <tr style="vertical-align:baseline;">
                            <td><a id="prod-xquery40-IntegerLiteral"></a><code>IntegerLiteral</code></td>
@@ -39672,7 +39864,7 @@ parent. </p>
                   </table>
                   <p>The following symbols are used only in the definition of terminal symbols; they are not
         terminal symbols in the grammar of <a href="#id-grammar"><b>A.1 EBNF</b></a>.</p>
-                  <a id="d2e61918"></a><table class="scrap">
+                  <a id="d2e62251"></a><table class="scrap">
                      <tbody>
                         <tr style="vertical-align:baseline;">
                            <td><a id="prod-xquery40-Digits"></a><code>Digits</code></td>
@@ -43124,9 +43316,9 @@ the <a title="dynamic context" class="termref" href="#dt-dynamic-context">dynami
                <dt><a href="#dt-function-assertion">function assertion</a></dt>
                <dd>
                   <p> A
-    <b>function assertion</b> is a predicate that restricts the
+    <b>function assertion</b> is a predicate that restricts or extends the
     set of functions matched by a FunctionType. It uses the same
-    syntax as <a href="#id-annotations"><b>5.15 Annotations</b></a>.</p>
+    syntax as an <a href="#doc-xquery40-Annotation">Annotation</a>, but the semantics are unrelated.</p>
                </dd>
                <dt><a href="#dt-function-coercion">function coercion</a></dt>
                <dd>
@@ -43578,8 +43770,12 @@ the constructed element node, including its attributes.</p>
                      types are <code>xs:QName</code>, <code>xs:NOTATION</code>, types
                      derived by restriction from <code>xs:QName</code> or
                      <code>xs:NOTATION</code>, list types that have a namespace-sensitive
-                     item type, and union types with a namespace-sensitive type in their
-                     transitive membership.</p>
+                     item type, union types with a namespace-sensitive type in their
+                     transitive membership, and any map type, array type, or record type
+                     that references a namespace-sensitive type. Function types whose signature references
+                     a namespace-sensitive type are not classed as namespace-sensitive,
+                     because there are no operations involving such function types that are sensitive
+                     to the namespace context.</p>
                </dd>
                <dt><a href="#dt-name-test">name test</a></dt>
                <dd>
@@ -45877,11 +46073,6 @@ consecutive items drawn from the <a title="binding sequence" class="termref" hre
                   <p>See <a href="#id-guarded-expressions"><b>2.6.5 Guarded Expressions</b></a></p>
                </li>
                <li>
-                  <p>The function assertions <code>%public</code>
-                     and <code>%private</code> are defined.</p>
-                  <p>See <a href="#id-function-test"><b>3.2.8 Function Types</b></a></p>
-               </li>
-               <li>
                   <p>
                            A violated integrity constraint raises a dynamic error rather than a type error;
                            errors raised by the predicate are passed on.
@@ -47002,6 +47193,19 @@ consecutive items drawn from the <a title="binding sequence" class="termref" hre
           An optional parameter may be followed by a required parameter.
         </p>
                   <p>See <a href="#id-function-parameters"><b>5.18.3 Function Parameters</b></a></p>
+               </li>
+               <li>
+                  <p>PR <a href="https://github.com/qt4cg/qtspecs/pull/3121">3121&nbsp;</a></p>
+                  <p>The function assertions <code>%public</code>
+                     and <code>%private</code> are defined.</p>
+                  <p>See <a href="#id-function-test"><b>3.2.8 Function Types</b></a></p>
+               </li>
+               <li>
+                  <p>PR <a href="https://github.com/qt4cg/qtspecs/pull/3135">3135&nbsp;</a></p>
+                  <p>The effect of implementation-defined assertions
+                     on the function subtyping rules has been clarified.</p>
+                  <p>See <a href="#id-item-subtype-functions"><b>3.3.2.6 Subtyping Functions</b></a></p>
+                  <p>See <a href="#id-assertions-subtype"><b>3.3.3 The judgment subtype-assertions(P, Q)</b></a></p>
                </li>
             </ol>
          </div>

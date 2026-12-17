@@ -2431,6 +2431,12 @@ phase</termref> (see Figure 1).  During the static analysis phase, <termref def=
                <p>Within each phase, an implementation is free to use any
 strategy or algorithm whose result conforms to the
 specifications in this document.</p>
+               <note>
+                  <p>Although static analysis and dynamic evaluation are described here as separate phases of processing, 
+                  there is no implication that one phase must finish completely before the other starts. For example, the 
+                  dynamic evaluation of constant subexpressions might be performed eagerly during parsing, 
+                  while the static type analysis of a function might be deferred until the function is first called.</p>
+               </note>
                <div4 id="id-static-analysis">
                   <head>Static Analysis Phase</head>
                   <p>
@@ -2552,7 +2558,7 @@ data (step DQ4), and on the <termref def="dt-dynamic-context">dynamic context</t
                the requested type, and not a subtype. In these two examples, if <code nobreak="false">$x</code> is an <code nobreak="false">xs:integer</code>, then in principle
                it is already an <code nobreak="false">xs:decimal</code>, but the rules for casting and constructors require its type annotation to be changed
                as requested.</p>
-                  <p diff="chg" at="B">If an operand of an expression does not have a <termref def="dt-dynamic-type">dynamic type</termref> that is a <termref def="dt-subtype"/> of the type
+                  <p diff="chg" at="B">If the result of evaluating an expression is not an instance of the static type
                   required for that operand, and if no coercion is possible to the required type (see <specref ref="id-coercion-rules"/>),
                   then a <termref def="dt-type-error">type error</termref> is
                   raised (generally <errorref class="TY" code="0004"/>, but subject to the rules for the specific expression).</p>
@@ -2629,7 +2635,7 @@ or more of these constraints is not satisfied.</p>
                   </item>
                   <item>
                      <p>Every element name, attribute name, or schema type name referenced in <termref def="dt-in-scope-variables"/> or <termref def="dt-statically-known-function-definitions"/>
-                         must be in the <termref def="dt-issd">in-scope schema definitions</termref>, unless it is an element name referenced as part of an <nt def="doc-xquery40-ElementNodeType"><!--$spec = xquery40--></nt> or an attribute name referenced as part of an <nt def="doc-xquery40-AttributeNodeType"><!--$spec = xquery40--></nt>.</p>
+                         must be in the <termref def="dt-issd">in-scope schema definitions</termref>, unless it is an element name referenced as part of an <nt def="doc-xquery40-ElementNodeType">ElementNodeType<!--$spec = xquery40--></nt> or an attribute name referenced as part of an <nt def="doc-xquery40-AttributeNodeType">AttributeNodeType<!--$spec = xquery40--></nt>.</p>
                   </item>
                   <item>
                      <p>Any reference to a global element, attribute, or type name in
@@ -3301,6 +3307,9 @@ would raise an error because it has an <code nobreak="false">id</code> child who
                such function calls are entirely <termref def="dt-implementation-defined"/>. Processors <rfc2119>may</rfc2119>
                choose to reference the rules for <termref def="dt-guarded"/> expressions when defining the behavior
                of such function calls, but this is outside the scope of the language specification.</p>
+                  <p>Many of the functions defined in the optional EXPath File Module <bibref ref="expath-file-40"/>
+               have side effects. An implementatation that chooses to offer this library will need to document how this
+               is handled: the specification of the library includes some guidance on this topic.</p>
                </note>
             </div3>
             <div3 id="id-implausible-expressions" diff="add" at="Issue602">
@@ -4223,7 +4232,7 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
             </note>
             <p>In most cases, the set of items matched by an item type consists either
          exclusively of <termref def="dt-atomic-item">atomic items</termref>,
-         exclusively of <termref def="dt-GNode">generic nodes</termref>,
+         exclusively of <termref def="dt-GNode">GNodes</termref> (that is, XNodes or JNodes),
          or exclusively of <xtermref spec="DM40" ref="dt-function-item">function items</xtermref>.
          Exceptions include the generic types <code nobreak="false">item()</code>, which matches all items, <code nobreak="false">xs:error</code>,
          which matches no items, and <termref def="dt-choice-item-type">choice item types</termref>,
@@ -4396,7 +4405,7 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
                <prod id="doc-xquery40-ItemType-FunctionType">
                   <lhs>FunctionType</lhs>
                   <rhs>
-                     <nt def="prod-xquery40-Annotation">Annotation<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
+                     <nt def="prod-xquery40-FunctionAssertion">FunctionAssertion<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
                      <br/>|  <nt def="prod-xquery40-TypedFunctionType">TypedFunctionType<!--$idref_lang_part = xquery40- --></nt>)</rhs>
                </prod>
 
@@ -4622,8 +4631,12 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
                      types are <code nobreak="false">xs:QName</code>, <code nobreak="false">xs:NOTATION</code>, types
                      derived by restriction from <code nobreak="false">xs:QName</code> or
                      <code nobreak="false">xs:NOTATION</code>, list types that have a namespace-sensitive
-                     item type, and union types with a namespace-sensitive type in their
-                     transitive membership.</termdef>
+                     item type, union types with a namespace-sensitive type in their
+                     transitive membership, and any map type, array type, or record type
+                     that references a namespace-sensitive type. Function types whose signature references
+                     a namespace-sensitive type are not classed as namespace-sensitive,
+                     because there are no operations involving such function types that are sensitive
+                     to the namespace context.</termdef>
                </p>
                <p>It is not possible to convert between the lexical space and the value space 
                   of a <termref def="dt-namespace-sensitive"/> type without knowledge of 
@@ -4632,6 +4645,10 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
                   some error conditions that occur only with <termref def="dt-namespace-sensitive">namespace-sensitive</termref> values. For instance, casting to a <termref def="dt-namespace-sensitive">namespace-sensitive</termref> type raises 
                   a <termref def="dt-type-error">type error</termref>
                   <xerrorref spec="FO40" class="NS" code="0004"/> if the namespace bindings for the result cannot be determined. </p>
+               <p>Casting (of strings or <code nobreak="false">xs:untypedAtomic</code> values) to namespace-sensitive
+               types is permitted, and uses the namespace bindings in the static context of the cast
+               operation. By contrast, coercion of strings and <code nobreak="false">xs:untypedAtomic</code> values 
+               to namespace-sensitive types is not allowed <errorref class="TY" code="0117"/>.</p>
             </div3>
             <div3 id="id-choice-item-types">
                <head>Choice Item Types</head>
@@ -5030,7 +5047,7 @@ declare variable $orange-fruit as my:fruit := "orange";
                   </note>
                   <note>
                      <p>
-                        <termref def="dt-substitution-group">Substitution groups</termref> do not affect the semantics of <nt def="doc-xquery40-ElementNodeType"><!--$spec = xquery40--></nt>.</p>
+                        <termref def="dt-substitution-group">Substitution groups</termref> do not affect the semantics of an <nt def="doc-xquery40-ElementNodeType">ElementNodeType<!--$spec = xquery40--></nt>.</p>
                   </note>
                   <p diff="chg" at="Issue23">An <nt def="doc-xquery40-ElementNodeType">ElementNodeType<!--$spec = xquery40--></nt>
                      <var>ET</var> matches an item <var>E</var> if the following conditions
@@ -5583,12 +5600,12 @@ name.</p>
     attribute declaration found in the <termref def="dt-is-attrs">in-scope attribute declarations</termref>.
   </p>
                      <p>
-    The <nt def="prod-xquery40-AttributeName">AttributeName<!--$spec = xquery40--></nt> of a <nt def="doc-xquery40-SchemaAttributeNodeType"><!--$spec = xquery40--></nt>
+    The <nt def="prod-xquery40-AttributeName">AttributeName<!--$spec = xquery40--></nt> of a <nt def="doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xquery40--></nt>
     has its prefixes expanded to a namespace URI by means of the
     <termref def="dt-static-namespaces">statically known namespaces</termref>. If unprefixed, an
     <nt def="prod-xquery40-AttributeName">AttributeName<!--$spec = xquery40--></nt> is in no namespace.
 
-    If the <nt def="prod-xquery40-AttributeName">AttributeName<!--$spec = xquery40--></nt> specified in the <nt def="doc-xquery40-SchemaAttributeNodeType"><!--$spec = xquery40--></nt>
+    If the <nt def="prod-xquery40-AttributeName">AttributeName<!--$spec = xquery40--></nt> specified in the <nt def="doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xquery40--></nt>
     is not found in the <termref def="dt-is-attrs">in-scope attribute declarations</termref>, a
     <termref def="dt-static-error">static error</termref> is raised <errorref class="ST" code="0008"/>.
   </p>
@@ -5642,7 +5659,7 @@ name.</p>
                      Parameter names may be included in a function signature; they are purely
                      documentary.
                   </change>
-                  <change role="xquery" issue="3094" date="2026-11-29">The function assertions <code nobreak="false">%public</code>
+                  <change role="xquery" issue="3094" PR="3121" date="2026-11-29">The function assertions <code nobreak="false">%public</code>
                      and <code nobreak="false">%private</code> are defined.</change>
                </changes>
                <p>A <nt def="doc-xquery40-FunctionType">FunctionType<!--$spec = xquery40--></nt> matches selected <termref def="dt-function-item">function items</termref>,
@@ -5652,13 +5669,20 @@ name.</p>
                   <prod id="doc-xquery40-FunctionType">
                      <lhs>FunctionType</lhs>
                      <rhs>
-                        <nt def="prod-xquery40-Annotation">Annotation<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
+                        <nt def="prod-xquery40-FunctionAssertion">FunctionAssertion<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
                         <br/>|  <nt def="prod-xquery40-TypedFunctionType">TypedFunctionType<!--$idref_lang_part = xquery40- --></nt>)</rhs>
+                  </prod>
+
+                  <prod id="doc-xquery40-FunctionType-FunctionAssertion">
+                     <lhs>FunctionAssertion</lhs>
+                     <rhs>
+                        <nt def="prod-xquery40-Annotation">Annotation<!--$idref_lang_part = xquery40- --></nt>
+                     </rhs>
                   </prod>
 
                   <prod id="doc-xquery40-FunctionType-Annotation">
                      <lhs>Annotation</lhs>
-                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                   </prod>
 
                   <prod id="doc-xquery40-FunctionType-AnyFunctionType">
@@ -5693,8 +5717,25 @@ name.</p>
                </scrap>
                <p>The keywords <code nobreak="false">function</code> and <code nobreak="false">fn</code> are synonyms.</p>
                <p role="xquery">If the <nt def="doc-xquery40-FunctionType">FunctionType<!--$spec = xquery40--></nt> contains an 
-               <nt def="doc-xquery40-Annotation">Annotation<!--$spec = xquery40--></nt>, then this is interpreted as a
+               <nt def="prod-xquery40-FunctionAssertion">FunctionAssertion<!--$spec = xquery40--></nt>, then this is interpreted as a
                <termref def="dt-function-assertion"/>, as described below.</p>
+               <note role="xquery">
+                  <p>The syntax for a function assertion is the same as the syntax for an
+               <nt def="doc-xquery40-Annotation">Annotation<!--$spec = xquery40--></nt>, but the two concepts are distinct.</p>
+               </note>
+               <p role="xquery">Annotations and assertions in namespaces other than <code nobreak="false">http://www.w3.org/2012/xquery</code>
+               have an <termref def="dt-implementation-defined"/> effect on the matching rules. Such an annotation
+               on a function item may extend or restrict the set of function items that match a given function type,
+               relative to the rules that would apply in the absence of the annotation. Similarly, an assertion 
+               in such a namespace that appears in a function type may extend or restrict the matching rules
+               that would apply in the absence of the assertion.</p>
+               <note role="xquery">
+                  <p>For example, the XQuery Update Facility defines a function annotation <code nobreak="false">%updating</code>
+               whose effect is that a function item bearing this annotation does not match a function type unless
+               the function type carries the assertion <code nobreak="false">%updating</code>.</p>
+               </note>
+               <p role="xquery">The following rules therefore apply only in the absence of annotations and assertions,
+               other than annotations and assertions whose semantics are defined in this specification.</p>
                <p>An <nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$spec = xquery40--></nt>
     matches any <termref def="dt-function-item"/>, including a map or an array. For example,
     the following expressions all return true:</p>
@@ -5806,26 +5847,32 @@ name.</p>
                </ulist>
                <p id="id-function-assertion" role="xquery">
                   <termdef id="dt-function-assertion" term="function assertion"> A
-    <term>function assertion</term> is a predicate that restricts the
+    <term>function assertion</term> is a predicate that restricts or extends the
     set of functions matched by a FunctionType. It uses the same
-    syntax as <specref ref="id-annotations"/>.</termdef>
+    syntax as an <nt def="doc-xquery40-Annotation">Annotation<!--$spec = xquery40--></nt>, but the semantics are unrelated.</termdef>
                      XQuery 4.0 defines the following function assertions:</p>
                <ulist role="xquery">
                   <item>
                      <p>
-                        <code nobreak="false">%private</code> is satisfied by a <termref def="dt-function-item"/>
+                        <code nobreak="false">%private</code> is satisfied only by a <termref def="dt-function-item"/>
                      whose annotations include a <code nobreak="false">%private</code> annotation.</p>
                   </item>
                   <item>
                      <p>
-                        <code nobreak="false">%public</code> is satisfied by a <termref def="dt-function-item"/>
+                        <code nobreak="false">%public</code> is satisfied by any <termref def="dt-function-item"/>
                      whose annotations do not include a <code nobreak="false">%private</code> annotation.</p>
                   </item>
                </ulist>
                <p role="xquery">Other specifications in the XQuery family may define further
                   function assertions.</p>
+               <note role="xquery">
+                  <p>The XQuery Update Facility, for example, defines the assertion
+               <code nobreak="false">%updating</code>.</p>
+               </note>
                <p role="xquery">If the name of a function assertion is written as a <termref def="dt-qname"/>,
                   then it is expanded using the <termref def="dt-default-annotation-namespace-rule"/>.</p>
+               <p role="xquery">An assertion with no argument list, for example <code nobreak="false">%public</code>, is defined to be
+               equivalent to an assertion having an empty argument list (in this case, <code nobreak="false">%public()</code>).</p>
                <note role="xquery">
                   <p>The function assertions <code nobreak="false">%public</code> and <code nobreak="false">%private</code>
                      follow the rules for <termref def="dt-public-function">public</termref> and
@@ -5853,11 +5900,11 @@ name.</p>
                   <p>Although function assertions use the same syntax as
     annotations, they are not directly related to annotations,
     except where this specification says otherwise. If an
-    implementation defines the annotation <code nobreak="false">blue</code> and uses it in
+    implementation defines the annotation <code nobreak="false">%safe</code> and uses it in
     function declarations, there is no guarantee that it will also
-    define a function assertion <code nobreak="false">blue</code>, or that a function
-    assertion named <code nobreak="false">blue</code> matches a function declared with
-    the annotation <code nobreak="false">blue</code>. Of course, an implementation
+    define a function assertion <code nobreak="false">%safe</code>, or that a function
+    assertion named <code nobreak="false">%safe</code> will match a function declared with
+    the annotation <code nobreak="false">%safe</code>. Of course, an implementation
     that does so may be more intuitive to users.</p>
                </note>
                <p role="xquery">
@@ -5866,6 +5913,26 @@ name.</p>
 
   
   </p>
+               <example role="xquery">
+                  <head>An Implementation-Defined Function Assertion</head>
+                  <p>An implementation might allow a user-defined function to
+                  carry the annotation <code nobreak="false">%perf:budget(50)</code> to indicate that
+                  the function is expected to complete execution within 50ms.
+                  It might include some kind of internal monitoring to enforce this limit.</p>
+                  <p>A user-defined higher-order function might then allow one of its parameters
+                  to be a callback function, and might require the callback function
+                  to execute within 100ms. It could specify this by declaring the the parameter as,
+                  say, <code nobreak="false">$callback as %perf:budget(100) function (xs:string) as xs:boolean</code>.
+                  The implementation would be expected to recognize that a function declared
+                  with the annotation <code nobreak="false">%perf:budget(50)</code> satisfies the assertion
+                  <code nobreak="false">%perf:budget(100)</code>. A function with no <code nobreak="false">%perf:budget</code>
+                  annotation, or with the annotation <code nobreak="false">%perf:budget(200)</code>, would
+                  not be accepted.</p>
+                  <p>In this example the assertion and the annotation are closely related, to
+                  the extent of having the same name. However, this is not a requirement.
+                  A similar assertion might, for example, limit the number of items in the
+                  supplied value of the first argument of a function call.</p>
+               </example>
             </div3>
             <div3 id="id-map-test">
                <head>Map Types</head>
@@ -6224,15 +6291,17 @@ name.</p>
                   <code nobreak="false">{ "r": 0e0, "i": 0e0 }</code>
                   (see <specref ref="id-item-coercion-rules"/>). 
                A map containing an entry whose key is not the name of a declared field cannot be coerced
-               to the record type; a cast expression can be used instead (see <specref ref="casting-to-record"/>).</p>
+               to the record type; a cast expression can be used instead 
+               (see <specref ref="id-casting-to-simple-record"/>).</p>
                   <note>
                      <p>One of the motivations for introducing record types is to enable better pattern matching
 		             in XSLT when processing JSON input. With XML input, patterns are often based
 		             around XML element names. JSON has no direct equivalent of XML’s element names; matching a JSON object
 		             such as <code nobreak="false">{ longitude: 130.2, latitude: 53.4 }</code> relies instead on recognizing the property
 		             names appearing in the object. XSLT 4.0, by integrating record types into pattern matching syntax,
-		             allows such an object to be matched with a pattern of the form 
-		                <code nobreak="false">match="~record(longitude, latitude)"</code>
+		             allows such an object to be matched with a map pattern of the form 
+		                <code nobreak="false">match="map{longitude, latitude}"</code> or a labeled record pattern
+                  such as <code nobreak="false">match="record(geo:position)"</code>
                      </p>
                   </note>
                   <note role="xquery">
@@ -8080,6 +8149,8 @@ declare record Particle (
                   <changes>
                      <change issue="2923" PR="3100" date="2026-11-20">Function parameter types are now invariant rather than
                      contravariant.</change>
+                     <change issue="3134" PR="3135" date="2026-12-15" role="xquery">The effect of implementation-defined assertions
+                     on the function subtyping rules has been clarified.</change>
                   </changes>
                   <p>Given item types <var>A</var> and <var>B</var>, <code nobreak="false">
                         <var>A</var> ⊆ <var>B</var>
@@ -8091,21 +8162,30 @@ declare record Particle (
                            <item>
                               <p>
                                  <var>A</var> is a <nt def="doc-xquery40-FunctionType">FunctionType<!--$spec = xquery40--></nt>
-                                 <phrase role="xquery"> with annotations <code nobreak="false">[AnnotationsA]</code>
+                                 <phrase role="xquery"> with 
+                                 <termref def="dt-function-assertion">function assertions</termref>
+                                    <var>P</var>
                                  </phrase>
                               </p>
                            </item>
                            <item>
                               <p>
                                  <var>B</var> is <code nobreak="false">
-                                    <phrase role="xquery">[AnnotationsB]</phrase> fn(*)</code>
+                                    <phrase role="xquery">
+                                       <var>Q</var>
+                                    </phrase> fn(*)</code>
                               </p>
                            </item>
                            <item role="xquery">
                               <p>
-                                 <code nobreak="false">subtype-assertions(AnnotationsA, AnnotationsB)</code>, 
-                              where <code nobreak="false">[AnnotationsB]</code> and <code nobreak="false">[AnnotationsA]</code> 
-                              are optional lists of one or more annotations.</p>
+                                 <code nobreak="false">subtype-assertions(<var>P</var>, <var>Q</var>)</code> is true, 
+                              where <code nobreak="false">
+                                    <var>P</var>
+                                 </code> and <code nobreak="false">
+                                    <var>Q</var>
+                                 </code> 
+                              are lists of zero or more <termref def="dt-function-assertion">function assertions</termref>.
+                           (See <specref ref="id-assertions-subtype"/>.)</p>
                            </item>
                         </olist>
                         <example>
@@ -8121,20 +8201,31 @@ declare record Particle (
                            <item>
                               <p>
                                  <var>A</var> is <code nobreak="false">
-                                    <phrase role="xquery">AnnotationsA </phrase>fn(<var>a/1</var>, <var>a/2</var>, ... <var>a/M</var>) as <var>R/A</var>
+                                    <phrase role="xquery">
+                                       <var>P</var>
+                                    </phrase>fn(<var>a/1</var>, <var>a/2</var>, ... <var>a/M</var>) as <var>R/A</var>
                                  </code>
                               </p>
                            </item>
                            <item>
                               <p>
                                  <var>B</var> is <code nobreak="false">
-                                    <phrase role="xquery">AnnotationsB </phrase>fn(<var>b/1</var>, <var>b/2</var>, ... <var>b/N</var>) as <var>R/B</var>
+                                    <phrase role="xquery">
+                                       <var>Q</var>
+                                    </phrase>fn(<var>b/1</var>, <var>b/2</var>, ... <var>b/N</var>) as <var>R/B</var>
                                  </code>
                               </p>
                            </item>
                            <item role="xquery">
                               <p>
-                                 <code nobreak="false">[AnnotationsB]</code> and <code nobreak="false">[AnnotationsA]</code> are optional lists of one or more annotations;</p>
+                                 <code nobreak="false">
+                                    <var>P</var>
+                                 </code> and <code nobreak="false">
+                                    <var>Q</var>
+                                 </code> 
+                                       are lists of zero or more <termref def="dt-function-assertion">function assertions</termref>,
+                                       and <code nobreak="false">subtype-assertions(<var>P</var>, <var>Q</var>)</code> is true
+                                 (see <specref ref="id-assertions-subtype"/>);</p>
                            </item>
                            <item>
                               <p>
@@ -8155,10 +8246,8 @@ declare record Particle (
                                  <phrase diff="add" at="issue2923">and <code nobreak="false">
                                        <var>b/p</var> ⊑ <var>a/p</var>
                                     </code>
-                                 </phrase>
-                                 <phrase role="xquery">, and <code nobreak="false">subtype-assertions(AnnotationsA, AnnotationsB)</code>
-                                 </phrase>
-                              </p>
+                                 </phrase>.
+                                    </p>
                            </item>
                         </olist>
                         <example>
@@ -8672,53 +8761,46 @@ declare record person(
                </div4>
             </div3>
             <div3 id="id-assertions-subtype" role="xquery">
-               <head>The judgment <code nobreak="false">subtype-assertions(AnnotationsA, AnnotationsB)</code>
+               <head>The judgment <code nobreak="false">subtype-assertions(P, Q)</code>
                </head>
+               <changes>
+                  <change issue="3134" PR="3135" date="2026-12-15">The effect of implementation-defined assertions
+                     on the function subtyping rules has been clarified.</change>
+               </changes>
                <p>
-      The judgment <code nobreak="false">subtype-assertions(AnnotationsA, AnnotationsB)</code> determines if <code nobreak="false">AnnotationsA</code> is a subtype of <code nobreak="false">AnnotationsB</code>,
-      where <code nobreak="false">AnnotationsA</code> and <code nobreak="false">AnnotationsB</code> are annotation lists from two FunctionTypes.
-      It is defined to ignore function assertions in namespaces not understood by the XQuery
-      implementation. The function assertions <code nobreak="false">%public</code> and <code nobreak="false">%private</code>
-      cause <code nobreak="false">subtype-assertions()</code> to be false if <code nobreak="false">AnnotationsB</code> contains
-      one of them and <code nobreak="false">AnnotationsA</code> does not contain the same assertion; otherwise,
-      they have no effect on the result. For other assertions that are understood, their effect
-      on the result of <code nobreak="false">subtype-assertions()</code> is implementation defined.
-    </p>
-               <p>
-      The following examples are some possible ways to define <code nobreak="false">subtype-assertions()</code> for some
-      implementation defined assertions in the <code nobreak="false">local</code> namespace. These examples 
-                  assume that some implementation uses annotations to label functions as 
-                  deterministic or nondeterministic, and treats deterministic functions 
-                  as a subset of nondeterministic functions. In this implementation, 
-                  nondeterministic functions are not a subset of deterministic functions.
-    </p>
-               <ulist>
-                  <item>
-                     <p>
-        AnnotationsA is
-        <eg xml:space="preserve">%local:inline</eg>
-        It has no influence on the outcome of <code nobreak="false">subtype-assertions()</code>.
-      </p>
-                  </item>
-                  <item>
-                     <p>
-        AnnotationsA is
-        <eg xml:space="preserve">%local:deterministic</eg>
-        AnnotationsB is
-        <eg xml:space="preserve">%local:nondeterministic</eg>
-        Since deterministic functions are a subset of nondeterministic functions, <code nobreak="false">subtype-assertions()</code> is true.
-      </p>
-                  </item>
-                  <item>
-                     <p>
-        AnnotationsA contains
-        <eg xml:space="preserve">%local:nondeterministic</eg>
-        AnnotationsB is empty.
-        If FunctionTypes without the <code nobreak="false">%local:nondeterministic</code> annotation only match deterministic functions,
-        <code nobreak="false">subtype-assertions()</code> must be false.
-      </p>
-                  </item>
-               </ulist>
+      The judgment <code nobreak="false">subtype-assertions(P, Q)</code>, where <var>P</var> and <var>Q</var>
+                  are lists of zero or more <termref def="dt-function-assertion">function assertions</termref>,
+                  returns true if it can be guaranteed that a function item
+                  satisfying the set of assertions in <var>P</var> will also satisfy the set of
+                  assertions in <var>Q</var>.</p>
+               <p>If any of the assertions in <var>P</var> or <var>Q</var> is <termref def="dt-implementation-defined"/>
+               (that is, if the semantics of the assertion are not defined in this specification), then the effect
+               of the assertion on the subtyping rules is also <termref def="dt-implementation-defined"/>.</p>
+               <p>For example, an implementation that defines the assertion <code nobreak="false">%perf:budget(<var>N</var>)</code>
+               to match only function items carrying the annotation <code nobreak="false">%perf:budget(<var>M</var>)</code>
+               where <code nobreak="false">
+                     <var>M</var> ≤ <var>N</var>
+                  </code> should also define that a function type
+               having the assertion <code nobreak="false">%perf:budget(<var>N</var>)</code> is a subtype of a function
+               type with <code nobreak="false">%perf:budget(<var>M</var>)</code> if <code nobreak="false">
+                     <var>M</var> ≤ <var>N</var>
+                  </code>.
+               It is required that the relation between lists of assertions should be a total ordering.</p>
+               <note>
+                  <p>An assertion may extend or restrict the set of function items that are matched. For example,
+               an implementation might define an annotation <code nobreak="false">%local:unsafe</code> whose effect is to
+               cause function items with this annotation to match a function type only if the function type
+               carries the assertion <code nobreak="false">%local:allow-unsafe(true())</code>. In this situation a function type
+               having the assertion <code nobreak="false">%local:allow-unsafe(false())</code> should be a subtype of a function 
+               type with the assertion <code nobreak="false">%local:allow-unsafe(true())</code>.</p>
+               </note>
+               <p>This specification defines the subtyping rules only for function types in which there are
+         no function assertions other than assertions whose semantics are defined in this specification.</p>
+               <p>The function assertions <code nobreak="false">%public</code> and <code nobreak="false">%private</code>
+      cause <code nobreak="false">subtype-assertions(<var>P</var>, <var>Q</var>)</code> to be false if <var>Q</var> contains
+      one of them and <var>P</var> does not contain the same assertion.</p>
+               <p>The specification also guarantees that <code nobreak="false">subtype-assertions(<var>P</var>, <var>Q</var>)</code>
+      is true if both assertion lists <var>P</var> and <var>Q</var> are empty.</p>
             </div3>
          </div2>
          <div2 id="id-coercion-rules">
@@ -8872,7 +8954,7 @@ declare record person(
                               are applied to <var>J</var> recursively
                               with <var>R</var> set to each of the alternatives in the
                               choice or union item type, in order, until an alternative is found that
-                              does not result in a type error; a type error is raised
+                              does not raise an error; an error is raised
                               only if all alternatives fail.</p>
                            <p>The error code used in the event of failure 
                               should be the error code arising from the
@@ -9252,7 +9334,7 @@ declare record person(
                         <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <specref ref="casting-to-record"/>.</p>
+                     see <specref ref="id-casting-to-simple-record"/>.</p>
                      </note>
                   </item>
                   <item diff="add" at="A">
@@ -9348,7 +9430,7 @@ declare record person(
                         <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <specref ref="casting-to-record"/>.</p>
+                     see <specref ref="id-casting-to-simple-record"/>.</p>
                      </note>
                   </item>
                   <item>
@@ -10157,7 +10239,8 @@ return $f(12.3)</eg>
                            <td valign="top" rowspan="1" colspan="1">
                               <p>Coercion to both record types fails, because the field <code nobreak="false">z</code>
                               is not declared in either of them: a type error is raised. The surplus entry can be
-                              discarded by casting the map to the first record type (see <specref ref="casting-to-record"/>).</p>
+                              discarded by casting the map to the first record type 
+                              (see <specref ref="id-casting-to-simple-record"/>).</p>
                            </td>
                         </tr>
                         <tr>
@@ -11314,7 +11397,11 @@ At evaluation time, the value of a variable reference is the value to which the 
                <p>The grammar for postfix expressions is defined here in a way designed
          to link clearly to the semantics of the different kinds of expression. For parsing
          purposes, the equivalent production rule:</p>
-               <eg xml:space="preserve">PostfixExpr := PrimaryExpr (Predicate | PositionalArgumentList | Lookup | "=?&gt;" NCName MethodArgumentList)*</eg>
+               <eg xml:space="preserve">PostfixExpr := PrimaryExpr (
+                       Predicate | 
+                       PositionalArgumentList | 
+                       Lookup | 
+                       "=?&gt;" NCName MethodArgumentList)*</eg>
                <p>(similar to the rule used in XPath 3.1) is probably more convenient.</p>
             </note>
          </div2>
@@ -12799,7 +12886,7 @@ return parse-xml("&lt;bar/&gt;")/*/$f()</eg>
 
                   <prod id="doc-xquery40-InlineFunctionExpr-Annotation">
                      <lhs>Annotation</lhs>
-                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                   </prod>
 
                   <prod id="doc-xquery40-InlineFunctionExpr-FunctionSignature">
@@ -15333,10 +15420,10 @@ last <code nobreak="false">chapter</code> or <code nobreak="false">appendix</cod
                      <p>If the axis name is omitted from an <termref def="dt-axis-step">axis step</termref>, the default axis is
     <code nobreak="false">child</code>, with two exceptions:
 
-    (1) if the <nt def="doc-xquery40-NodeTest">NodeTest<!--$spec = xquery40--></nt> in an axis step contains an 
+    (a) if the <nt def="doc-xquery40-NodeTest">NodeTest<!--$spec = xquery40--></nt> in an axis step contains an 
                      <nt def="doc-xquery40-AttributeNodeType">AttributeNodeType<!--$spec = xquery40--></nt> or <nt def="doc-xquery40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xquery40--></nt> then the
     default axis is <code nobreak="false">attribute</code>;     
-    (2) if the <nt def="doc-xquery40-NodeTest">NodeTest<!--$spec = xquery40--></nt> in an axis step is a <nt def="prod-xquery40-NamespaceNodeType"><!--$spec = xquery40--></nt>
+    (b) if the <nt def="doc-xquery40-NodeTest">NodeTest<!--$spec = xquery40--></nt> in an axis step is a <nt def="prod-xquery40-NamespaceNodeType">NamespaceNodeType<!--$spec = xquery40--></nt>
                      then the default axis is <code nobreak="false">namespace</code>.
 
     For example, the path expression <code role="parse-test" nobreak="false">section/para</code> is an abbreviation for <code role="parse-test" nobreak="false">child::section/child::para</code>, and the path
@@ -24989,8 +25076,7 @@ matching</termref>; otherwise it returns <code nobreak="false">false</code>. For
             not <code nobreak="false">xs:positiveInteger</code>. For similar reasons, <code nobreak="false">xs:untypedAtomic("red") instance of
             enum("red", "green", "blue")</code> returns false.</p>
                   <p>On such occasions, a <code nobreak="false">castable as</code> test may be more appropriate:
-            see <specref ref="id-castable"/>
-                  </p>
+            see <specref ref="id-castable"/>.</p>
                </note>
             </div3>
             <div3 id="id-typeswitch" role="xquery">
@@ -25297,12 +25383,12 @@ input expression is called the <term>input type</term>. </p>
                         <nt def="doc-xquery40-RecordType">RecordType<!--$spec = xquery40--></nt> (for example <code nobreak="false">record(x as xs:double, y as xs:double)</code>)<phrase diff="add" at="issue2818">,
                      or the type <code nobreak="false">record(*)</code>
                         </phrase>. Casting to a simple record
-                     type is described in <specref ref="casting-to-record"/>.</p>
+                     type is described in <specref ref="id-casting-to-simple-record"/>.</p>
                   </item>
                   <item>
                      <p>The name of a <termref def="dt-labeled-record-type"/>
                   defined in the <termref def="dt-static-context"/>. Casting to a labeled record
-                     type is described in <specref ref="casting-to-record"/>.</p>
+                     type is described in <specref ref="id-casting-to-labeled-record"/>.</p>
                   </item>
                   <item>
                      <p>The name of a <termref def="dt-named-item-type">named item type</termref>
@@ -25599,34 +25685,21 @@ input expression is called the <term>input type</term>. </p>
                   <p>If the effect of casting is to generate duplicate keys, then a dynamic
                   error is raised <errorref class="DY" code="0137"/>.</p>
                </div4>
-               <div4 id="casting-to-record">
-                  <head>Casting to a Record Type</head>
-                  <p>The target type of a cast expression may be a <nt def="doc-xquery40-RecordType">RecordType<!--$spec = xquery40--></nt>. This
-                  can be either a <termref def="dt-simple-record-type"/>, for example
-                  <code nobreak="false">record(x as xs:integer, y as item()*)</code>, or <code nobreak="false">record(*)</code>, or
-                  the name of a <termref def="dt-labeled-record-type"/>. 
-               </p>
+               <div4 id="id-casting-to-simple-record">
+                  <head>Casting to a Simple Record Type</head>
+                  <p>The target type of a cast expression may be a <nt def="doc-xquery40-RecordType">RecordType<!--$spec = xquery40--></nt>.
+                  This section describes casting to a <termref def="dt-simple-record-type"/>
+                  such as <code nobreak="false">record(name as xs:string, size as xs:integer)</code>. Casting
+                  to <termref def="dt-labeled-record-type">labeled record types</termref> is
+                  described in <specref ref="id-casting-to-labeled-record"/>.</p>
                   <p>Casting follows the steps below:</p>
                   <olist>
                      <item>
-                        <p diff="add" at="issue2818">If the target type is an <nt def="prod-xquery40-AnyRecordType">AnyRecordType<!--$spec = xquery40--></nt> (<code nobreak="false">record(*)</code>), the input
-                     is <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">record(*)</code>
-                     or <code nobreak="false">record(*)?</code> (depending on the presence of 
-                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xquery40-CastTarget">CastTarget<!--$spec = xquery40--></nt>).
-                     Call the result <var>R0</var>.
-                     If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
-                     If <var>R0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
-                        <note diff="add" at="issue2818">
-                           <p>Because <code nobreak="false">record(*)</code> is an abstract type, there is no record type that the
-                     cast could construct; the effect of the cast is therefore to assert that the input is
-                     an optional <termref def="dt-record"/>.</p>
-                        </note>
-                     </item>
-                     <item>
-                        <p diff="chg" at="issue2818">In all other cases, the input to the cast expression 
+                        <p>The input to the cast expression 
                      is first <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">map(*)</code>
                      or <code nobreak="false">map(*)?</code> (depending on the presence of 
-                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xquery40-CastTarget">CastTarget<!--$spec = xquery40--></nt>).
+                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xquery40-CastTarget">CastTarget<!--$spec = xquery40--></nt>),
+                        by following the rules in <specref ref="casting-to-map"/>.
                      Call the result <var>M0</var>.
                      If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
                      If <var>M0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
@@ -25636,34 +25709,28 @@ input expression is called the <term>input type</term>. </p>
                         <p>A new map <var>M1</var> is created from <var>M0</var> as follows:</p>
                         <p>For each field <var>F</var> in the definition of the target record type, 
                      if <var>K0</var> is the name of the field (as a string)
-                     and <var>ST</var> is the required type of the field, then an entry
-                     (<var>K0</var>, <var>V0</var>) is created in <var>M1</var> as follows:</p>
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K1</var>, <var>V1</var>) is created in <var>M1</var> as follows:</p>
                         <ulist>
                            <item>
-                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, let <var>V0</var> be 
-                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>:</p>
+                              <p>
+                                 <var>K1</var> is <var>K0</var>.</p>
+                           </item>
+                           <item>
+                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, 
+                              let <var>V0</var> be 
+                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>
+                              </p>
                               <ulist>
                                  <item>
-                                    <p diff="chg" at="issue3057">If the target record type is a <termref def="dt-labeled-record-type"/>
-                              and <var>F</var> is declared <code nobreak="false">%fixed</code>:</p>
-                                    <ulist>
-                                       <item>
-                                          <p>If <var>M0</var> is an instance of the target record type<phrase role="xquery">
-                                    or of one of its <termref def="dt-base-record-type">base record types</termref>,
-                                    directly or indirectly</phrase>, then the result of evaluating the initializing
-                                    expression of <var>F</var> and coercing it to the required type <var>ST</var>;</p>
-                                       </item>
-                                       <item>
-                                          <p>Otherwise, a type error <errorref class="TY" code="0004"/> is raised.</p>
-                                       </item>
-                                    </ulist>
+                                    <p>If <var>V0</var> matches <var>T</var>, then 
+                                 <var>V1</var> is <var>V0</var>;</p>
                                  </item>
                                  <item>
-                                    <p diff="chg" at="issue3057">Otherwise, if <var>V0</var> matches <var>ST</var>, then <var>V0</var>;</p>
-                                 </item>
-                                 <item>
-                                    <p>Otherwise, the result of casting <var>V0</var> to the required type
-                                    <var>ST</var> by applying the rules of <specref ref="casting-to-sequence-type"/>.</p>
+                                    <p>Otherwise, <var>V1</var> is the result of 
+                                    casting <var>V0</var> to the required type
+                                    <var>T</var> by applying the rules of 
+                                    <specref ref="casting-to-sequence-type"/>.</p>
                                  </item>
                               </ulist>
                            </item>
@@ -25671,41 +25738,131 @@ input expression is called the <term>input type</term>. </p>
                               <p>Otherwise:</p>
                               <ulist>
                                  <item>
-                                    <p>If the target record type is a <termref def="dt-labeled-record-type"/>
-                                    and if <var>F</var> has an initializing expression, then the result
-                                    of evaluating the initializing expression and coercing the result
-                                    to the required type <var>ST</var>.</p>
+                                    <p>If the empty sequence matches <var>T</var>, then
+                              <var>V1</var> is the empty sequence;</p>
                                  </item>
                                  <item>
-                                    <p>Otherwise, the empty sequence; a type error <errorref class="TY" code="0004"/>
-                               is raised if the empty sequence is not an instance of <var>ST</var>.</p>
+                                    <p>Otherwise, a type error <errorref class="TY" code="0004"/>
+                               is raised.</p>
                                  </item>
                               </ulist>
                            </item>
                         </ulist>
                      </item>
                      <item>
-                        <p>If the target record type is a <termref def="dt-labeled-record-type"/>
-                        that defines<phrase role="xquery">, or has a <termref def="dt-base-record-type"/> that defines,
-                        directly or indirectly,</phrase> an <xtermref spec="DM40" ref="dt-integrity-constraint"/> (see <specref ref="id-integrity-constraints"/>)
-                              then the constraint must be <termref def="dt-integrity-constraint-satisfied"/>,
+                        <p>The result of the cast is the map <var>M1</var>. The order of entries
+                  in <var>M1</var> is as follows: first, the entries with keys that appear in <var>M0</var>
+                  in the order of these keys in <var>M0</var> (even if their values have been cast),
+                  followed by the entries for the remaining fields in the order of their declarations
+                  in the record type.</p>
+                     </item>
+                  </olist>
+                  <p>For example, <code nobreak="false">{ "first": "John", "middle": "Ignatius", "last": "Smith" } 
+                     cast as record(title, first, last)</code> returns 
+                  <code nobreak="false">{ "first": "John", "last": "Smith", "title": () }</code>.</p>
+                  <note>
+                     <p>Casting a map to a simple record type discards any entries in the map that do not
+               correspond to named fields in the record type.</p>
+                  </note>
+               </div4>
+               <div4 id="id-casting-to-labeled-record">
+                  <head>Casting to a Labeled Record Type</head>
+                  <p>This section describes casting of a value to a <termref def="dt-labeled-record-type"/>.
+                  Call the target labeled record type <var>L</var>.
+               </p>
+                  <p>Casting follows the steps below:</p>
+                  <olist>
+                     <item>
+                        <p>The input to the cast expression (call it <var>S</var>) 
+                     is first <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">map(*)</code>
+                     or <code nobreak="false">map(*)?</code> (depending on the presence of 
+                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xquery40-CastTarget">CastTarget<!--$spec = xquery40--></nt>),
+                        by following the rules in <specref ref="casting-to-map"/>.
+                     Call the result <var>M0</var>.
+                     If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
+                     If <var>M0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
+                        <p>Records are maps, so <var>M0</var> may be a record.</p>
+                     </item>
+                     <item>
+                        <p>A new map <var>M1</var> is created from <var>M0</var> as follows:</p>
+                        <p>For each field <var>F</var> in the definition of <var>L</var>, 
+                     if <var>K0</var> is the name of the field (as a string)
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K1</var>, <var>V1</var>) is created in <var>M1</var> as follows:</p>
+                        <ulist>
+                           <item>
+                              <p>
+                                 <var>K1</var> is <var>K0</var>.</p>
+                           </item>
+                           <item>
+                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, let <var>V0</var> be 
+                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>:</p>
+                              <ulist>
+                                 <item>
+                                    <p diff="chg" at="issue3057">If <var>F</var> is declared <code nobreak="false">%fixed</code>:</p>
+                                    <ulist>
+                                       <item>
+                                          <p>If <var>S</var> is an instance of <var>L</var> or of a
+                                          labeled record type of which <var>L</var> is a subtype, then <var>V1</var>
+                                          is the result of evaluating the initializing
+                                    expression of <var>F</var> and coercing it to the required type <var>T</var>;</p>
+                                          <note>
+                                             <p>It is an error for <var>S</var> to contain an entry whose key
+                                    is the name of a <code nobreak="false">%fixed</code> field in <var>L</var>, unless <var>S</var>
+                                    is an instance of some labeled record type in the type hierarchy of <var>L</var>
+                                    (this may be a subtype or supertype of <var>L</var>, or it may be a subtype
+                                    of a supertype). In all non-error cases the final value of the <code nobreak="false">%fixed</code>
+                                    field will be the value given by its initializing expression in <var>L</var>,
+                                    which may differ from the existing value in <var>S</var>.</p>
+                                          </note>
+                                       </item>
+                                       <item>
+                                          <p>Otherwise, a type error <errorref class="TY" code="0004"/> is raised.</p>
+                                       </item>
+                                    </ulist>
+                                 </item>
+                                 <item>
+                                    <p diff="chg" at="issue3057">Otherwise, if <var>V0</var> matches <var>T</var>, then
+                                    <var>V1</var> is <var>V0</var>;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, <var>V1</var> is the result of casting <var>V0</var> to the required type
+                                    <var>T</var> by applying the rules of <specref ref="casting-to-sequence-type"/>.</p>
+                                 </item>
+                              </ulist>
+                           </item>
+                           <item>
+                              <p>Otherwise:</p>
+                              <ulist>
+                                 <item>
+                                    <p>If <var>F</var> has an initializing expression, then <var>V1</var> is the result
+                                    of evaluating the initializing expression and coercing the result
+                                    to the required type <var>T</var>;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, if the empty sequence matches <var>T</var> 
+                                     then <var>V1</var> is the empty sequence;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, a type error <errorref class="TY" code="0004"/>
+                               is raised.</p>
+                                 </item>
+                              </ulist>
+                           </item>
+                        </ulist>
+                     </item>
+                     <item>
+                        <p>If the target record type or any <termref def="dt-labeled-record-type"/> of which it
+                        is a subtype defines an <xtermref spec="DM40" ref="dt-integrity-constraint"/> (see <specref ref="id-integrity-constraints"/>)
+                              then the constraint must be <termref def="dt-integrity-constraint-satisfied"/> by <var>M1</var>,
                         otherwise a dynamic error is raised
                         <errorref class="DY" code="0157"/>.</p>
                      </item>
                      <item>
-                        <p>If the target record type is a <termref def="dt-labeled-record-type"/>,
-                  <var>M1</var> is labeled with that record type. Otherwise, <var>M1</var>
-                  is a map without a label: the entries for fields whose names are keys in <var>M0</var>
-                  appear in the order of these keys in <var>M0</var>, even if their values have been cast,
-                  followed by the entries for the remaining fields in the order of their declarations.</p>
+                        <p>Finally, <var>M1</var> is labeled with the target labeled record type. The order of entries
+                  in the result is the order of fields in the record definition.</p>
                      </item>
                   </olist>
-                  <!--<note><p>Entries in <var>M0</var> whose key is not the name of a field in the target
-                  record type are discarded. This differs from the
-                  <termref def="dt-coercion-rules">coercion rules</termref>, under which such entries
-                  cause a type error.</p></note>-->
-                  <p>For example, <code nobreak="false">{ "first": "John", "middle": "Ignatius", "last": "Smith" } cast as record(title, first, last)</code> returns 
-                  <code nobreak="false">{ "first": "John", "last": "Smith", "title": () }</code>.</p>
                   <note diff="add" at="issue2567" role="xquery">
                      <p>Casting a record to a labeled record type that its
                   label extends (see <specref ref="id-record-extension"/>) creates a new record of the target
@@ -28436,7 +28593,7 @@ declare function round($value as xs:numeric?,
             <scrap headstyle="show">
                <prod id="doc-xquery40-Annotation">
                   <lhs>Annotation</lhs>
-                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                </prod>
 
                <prod id="doc-xquery40-Annotation-EQName">
@@ -28477,8 +28634,9 @@ declare function round($value as xs:numeric?,
             <p>In general there is no rule preventing two annotations on the same declaration having
     the same name, although this is disallowed for some specific annotations such as
     <code nobreak="false">%public</code> and <code nobreak="false">%private</code>. The order of annotations may be significant.</p>
-            <p>If there is no value associated with an annotation, the effective value is the empty sequence.
-    This is the case, for example, with the annotations <code nobreak="false">%public</code> and <code nobreak="false">%private</code>.</p>
+            <p>An annotation with no argument list is defined to be equivalent to the same annotation
+      with an empty argument list. The annotation <code nobreak="false">%public</code> is thus equivalent to 
+      <code nobreak="false">%public()</code>.</p>
             <p role="xquery"> A few annotations, such as <code nobreak="false">%public</code> and <code nobreak="false">%private</code>,
       have rules defined by this specification. Implementations may define further annotations, whose behavior is
         implementation-defined. For instance, if the <code nobreak="false">eg</code> prefix is bound to a namespace
@@ -28487,6 +28645,12 @@ declare function round($value as xs:numeric?,
         If the namespace URI of an annotation is not recognized by the 
         implementation, then the annotation has no effect, other than being available for inspection
         using the <function>fn:function-annotations</function> function.</p>
+            <note>
+               <p>Although this specification speaks of further annotations being defined by implementations,
+     in practice they may also be defined by third parties. For example, the XQuery Update specification
+     defines annotations <code nobreak="false">%updating</code> and <code nobreak="false">%simple</code>. These are
+     considered to be defined in the namespace <code nobreak="false">http://www.w3.org/2012/xquery</code>.</p>
+            </note>
             <p>Implementations may also provide 
       a way for users to define their own annotations.
         Implementations must not define annotations, or allow users to define annotations, in 
@@ -28504,6 +28668,14 @@ declare function round($value as xs:numeric?,
         <code nobreak="false">java:method</code> annotation to the string value <code nobreak="false">java.lang.Math.sin</code>. An implementation
       might define such annotations to facilitate calling external functions.
     </p>
+            <p>An <termref def="dt-implementation-defined"/> function annotation may restrict or extend
+    the set of function types that match functions carrying this annotation.</p>
+            <p>For example, the function
+       annotation <code nobreak="false">%p:unsafe</code> might be defined so that a function item with this annotation 
+      does not match a function
+      type unless the function type includes the assertion <code nobreak="false">%p:allow-unsafe(true())</code> This
+      prevents an unsafe function being supplied as an argument to a higher order function that only
+      accepts safe functions.</p>
          </div2>
          <div2 id="id-variable-declarations">
             <head>Variable Declaration</head>
@@ -28530,7 +28702,7 @@ declare function round($value as xs:numeric?,
 
                <prod id="doc-xquery40-VarDecl-Annotation">
                   <lhs>Annotation</lhs>
-                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                </prod>
 
                <prod id="doc-xquery40-VarDecl-VarNameAndType">
@@ -28967,7 +29139,7 @@ declare context value as document-node()* := collection($uri); </eg>
 
                <prod id="doc-xquery40-FunctionDecl-Annotation">
                   <lhs>Annotation</lhs>
-                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                </prod>
 
                <prod id="doc-xquery40-FunctionDecl-EQName">
@@ -29402,7 +29574,7 @@ local:depth(doc("partlist.xml"))
 
                <prod id="doc-xquery40-ItemTypeDecl-Annotation">
                   <lhs>Annotation</lhs>
-                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                </prod>
 
                <prod id="doc-xquery40-ItemTypeDecl-EQName">
@@ -29592,7 +29764,7 @@ declare type calc:item as (xs:double | calc:list);</eg>
 
                <prod id="doc-xquery40-LabeledRecordTypeDecl-Annotation">
                   <lhs>Annotation</lhs>
-                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                  <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                </prod>
 
                <prod id="doc-xquery40-LabeledRecordTypeDecl-EQName">
@@ -29840,7 +30012,7 @@ declare %public function cx:complex(
         declaration. All rules that refer to the fields of a labeled record type,
         including the requirement for distinct names, the derivation of the constructor function
         (see <specref ref="id-named-record-types"/>), the <termref def="dt-coercion-rules"/>, and the rules
-        for casting (see <specref ref="casting-to-record"/>), apply to this combined list.</p>
+        for casting (see <specref ref="id-casting-to-labeled-record"/>), apply to this combined list.</p>
                <p>As an exception, a field in the declaration may have the same name as a field of the base record type
           if both fields are declared <code nobreak="false">%fixed</code>. The field then replaces the inherited field
           at its position, and its initializing expression supplies the value of the field in instances
@@ -30905,7 +31077,7 @@ parent. </p>
 
                   <prod id="prod-xquery40-Annotation">
                      <lhs>Annotation</lhs>
-                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ++ ",")  ")")?</rhs>
+                     <rhs>"%"  <nt def="prod-xquery40-EQName">EQName<!--$idref_lang_part = xquery40- --></nt>  ("("  (<nt def="prod-xquery40-Constant">Constant<!--$idref_lang_part = xquery40- --></nt> ** ",")  ")")?</rhs>
                   </prod>
 
                   <prod id="prod-xquery40-AnyArrayType">
@@ -31519,6 +31691,13 @@ parent. </p>
                      </rhs>
                   </prod>
 
+                  <prod id="prod-xquery40-FunctionAssertion">
+                     <lhs>FunctionAssertion</lhs>
+                     <rhs>
+                        <nt def="prod-xquery40-Annotation">Annotation<!--$idref_lang_part = xquery40- --></nt>
+                     </rhs>
+                  </prod>
+
                   <prod id="prod-xquery40-FunctionBody">
                      <lhs>FunctionBody</lhs>
                      <rhs>
@@ -31563,7 +31742,7 @@ parent. </p>
                   <prod id="prod-xquery40-FunctionType">
                      <lhs>FunctionType</lhs>
                      <rhs>
-                        <nt def="prod-xquery40-Annotation">Annotation<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
+                        <nt def="prod-xquery40-FunctionAssertion">FunctionAssertion<!--$idref_lang_part = xquery40- --></nt>*  (<nt def="prod-xquery40-AnyFunctionType">AnyFunctionType<!--$idref_lang_part = xquery40- --></nt>
                         <br/>|  <nt def="prod-xquery40-TypedFunctionType">TypedFunctionType<!--$idref_lang_part = xquery40- --></nt>)</rhs>
                   </prod>
 

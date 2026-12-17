@@ -495,9 +495,7 @@ Each XNode has a unique <term>node identity</term>, a <term>typed value</term>, 
 For a given element, one namespace binding may have an empty prefix; the URI of this namespace binding is 
 referred to as the <termref def="dt-default-in-scope-namespace"/> for the element.</p>
                <p>The <termref def="dt-in-scope-namespaces"/> of an element node are also represented by a collection of namespace nodes (see <xspecref spec="DM40" ref="NamespaceNode"/>),
-         which are selected by the <code nobreak="false">namespace</code> axis (see <specref ref="axes"/>).<phrase role="xpath"> A host language
-         that does not support the namespace axis need not represent namespace bindings in the form of nodes.</phrase>
-               </p>
+         which are selected by the <code nobreak="false">namespace</code> axis (see <specref ref="axes"/>).</p>
                <p>
                   <termdef id="dt-default-in-scope-namespace" term="default in-scope namespace">The <term>default in-scope namespace</term>
          of an element node</termdef> is the namespace URI to which the empty prefix is bound in the element’s 
@@ -2295,6 +2293,12 @@ phase</termref> (see Figure 1).  During the static analysis phase, <termref def=
                <p>Within each phase, an implementation is free to use any
 strategy or algorithm whose result conforms to the
 specifications in this document.</p>
+               <note>
+                  <p>Although static analysis and dynamic evaluation are described here as separate phases of processing, 
+                  there is no implication that one phase must finish completely before the other starts. For example, the 
+                  dynamic evaluation of constant subexpressions might be performed eagerly during parsing, 
+                  while the static type analysis of a function might be deferred until the function is first called.</p>
+               </note>
                <div4 id="id-static-analysis">
                   <head>Static Analysis Phase</head>
                   <p>
@@ -2410,7 +2414,7 @@ data (step DQ4), and on the <termref def="dt-dynamic-context">dynamic context</t
                the requested type, and not a subtype. In these two examples, if <code nobreak="false">$x</code> is an <code nobreak="false">xs:integer</code>, then in principle
                it is already an <code nobreak="false">xs:decimal</code>, but the rules for casting and constructors require its type annotation to be changed
                as requested.</p>
-                  <p diff="chg" at="B">If an operand of an expression does not have a <termref def="dt-dynamic-type">dynamic type</termref> that is a <termref def="dt-subtype"/> of the type
+                  <p diff="chg" at="B">If the result of evaluating an expression is not an instance of the static type
                   required for that operand, and if no coercion is possible to the required type (see <specref ref="id-coercion-rules"/>),
                   then a <termref def="dt-type-error">type error</termref> is
                   raised (generally <errorref class="TY" code="0004"/>, but subject to the rules for the specific expression).</p>
@@ -2480,7 +2484,7 @@ or more of these constraints is not satisfied.</p>
                   </item>
                   <item>
                      <p>Every element name, attribute name, or schema type name referenced in <termref def="dt-in-scope-variables"/> or <termref def="dt-statically-known-function-definitions"/>
-                         must be in the <termref def="dt-issd">in-scope schema definitions</termref>, unless it is an element name referenced as part of an <nt def="doc-xpath40-ElementNodeType"><!--$spec = xpath40--></nt> or an attribute name referenced as part of an <nt def="doc-xpath40-AttributeNodeType"><!--$spec = xpath40--></nt>.</p>
+                         must be in the <termref def="dt-issd">in-scope schema definitions</termref>, unless it is an element name referenced as part of an <nt def="doc-xpath40-ElementNodeType">ElementNodeType<!--$spec = xpath40--></nt> or an attribute name referenced as part of an <nt def="doc-xpath40-AttributeNodeType">AttributeNodeType<!--$spec = xpath40--></nt>.</p>
                   </item>
                   <item>
                      <p>Any reference to a global element, attribute, or type name in
@@ -3099,6 +3103,9 @@ would raise an error because it has an <code nobreak="false">id</code> child who
                such function calls are entirely <termref def="dt-implementation-defined"/>. Processors <rfc2119>may</rfc2119>
                choose to reference the rules for <termref def="dt-guarded"/> expressions when defining the behavior
                of such function calls, but this is outside the scope of the language specification.</p>
+                  <p>Many of the functions defined in the optional EXPath File Module <bibref ref="expath-file-40"/>
+               have side effects. An implementatation that chooses to offer this library will need to document how this
+               is handled: the specification of the library includes some guidance on this topic.</p>
                </note>
             </div3>
             <div3 id="id-implausible-expressions" diff="add" at="Issue602">
@@ -3981,7 +3988,7 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
             </note>
             <p>In most cases, the set of items matched by an item type consists either
          exclusively of <termref def="dt-atomic-item">atomic items</termref>,
-         exclusively of <termref def="dt-GNode">generic nodes</termref>,
+         exclusively of <termref def="dt-GNode">GNodes</termref> (that is, XNodes or JNodes),
          or exclusively of <xtermref spec="DM40" ref="dt-function-item">function items</xtermref>.
          Exceptions include the generic types <code nobreak="false">item()</code>, which matches all items, <code nobreak="false">xs:error</code>,
          which matches no items, and <termref def="dt-choice-item-type">choice item types</termref>,
@@ -4379,8 +4386,12 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
                      types are <code nobreak="false">xs:QName</code>, <code nobreak="false">xs:NOTATION</code>, types
                      derived by restriction from <code nobreak="false">xs:QName</code> or
                      <code nobreak="false">xs:NOTATION</code>, list types that have a namespace-sensitive
-                     item type, and union types with a namespace-sensitive type in their
-                     transitive membership.</termdef>
+                     item type, union types with a namespace-sensitive type in their
+                     transitive membership, and any map type, array type, or record type
+                     that references a namespace-sensitive type. Function types whose signature references
+                     a namespace-sensitive type are not classed as namespace-sensitive,
+                     because there are no operations involving such function types that are sensitive
+                     to the namespace context.</termdef>
                </p>
                <p>It is not possible to convert between the lexical space and the value space 
                   of a <termref def="dt-namespace-sensitive"/> type without knowledge of 
@@ -4389,6 +4400,10 @@ types</term> (such as <code nobreak="false">xs:integer</code>) and function type
                   some error conditions that occur only with <termref def="dt-namespace-sensitive">namespace-sensitive</termref> values. For instance, casting to a <termref def="dt-namespace-sensitive">namespace-sensitive</termref> type raises 
                   a <termref def="dt-type-error">type error</termref>
                   <xerrorref spec="FO40" class="NS" code="0004"/> if the namespace bindings for the result cannot be determined. </p>
+               <p>Casting (of strings or <code nobreak="false">xs:untypedAtomic</code> values) to namespace-sensitive
+               types is permitted, and uses the namespace bindings in the static context of the cast
+               operation. By contrast, coercion of strings and <code nobreak="false">xs:untypedAtomic</code> values 
+               to namespace-sensitive types is not allowed <errorref class="TY" code="0117"/>.</p>
             </div3>
             <div3 id="id-choice-item-types">
                <head>Choice Item Types</head>
@@ -4787,7 +4802,7 @@ declare variable $orange-fruit as my:fruit := "orange";
                   </note>
                   <note>
                      <p>
-                        <termref def="dt-substitution-group">Substitution groups</termref> do not affect the semantics of <nt def="doc-xpath40-ElementNodeType"><!--$spec = xpath40--></nt>.</p>
+                        <termref def="dt-substitution-group">Substitution groups</termref> do not affect the semantics of an <nt def="doc-xpath40-ElementNodeType">ElementNodeType<!--$spec = xpath40--></nt>.</p>
                   </note>
                   <p diff="chg" at="Issue23">An <nt def="doc-xpath40-ElementNodeType">ElementNodeType<!--$spec = xpath40--></nt>
                      <var>ET</var> matches an item <var>E</var> if the following conditions
@@ -5340,12 +5355,12 @@ name.</p>
     attribute declaration found in the <termref def="dt-is-attrs">in-scope attribute declarations</termref>.
   </p>
                      <p>
-    The <nt def="prod-xpath40-AttributeName">AttributeName<!--$spec = xpath40--></nt> of a <nt def="doc-xpath40-SchemaAttributeNodeType"><!--$spec = xpath40--></nt>
+    The <nt def="prod-xpath40-AttributeName">AttributeName<!--$spec = xpath40--></nt> of a <nt def="doc-xpath40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xpath40--></nt>
     has its prefixes expanded to a namespace URI by means of the
     <termref def="dt-static-namespaces">statically known namespaces</termref>. If unprefixed, an
     <nt def="prod-xpath40-AttributeName">AttributeName<!--$spec = xpath40--></nt> is in no namespace.
 
-    If the <nt def="prod-xpath40-AttributeName">AttributeName<!--$spec = xpath40--></nt> specified in the <nt def="doc-xpath40-SchemaAttributeNodeType"><!--$spec = xpath40--></nt>
+    If the <nt def="prod-xpath40-AttributeName">AttributeName<!--$spec = xpath40--></nt> specified in the <nt def="doc-xpath40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xpath40--></nt>
     is not found in the <termref def="dt-is-attrs">in-scope attribute declarations</termref>, a
     <termref def="dt-static-error">static error</termref> is raised <errorref class="ST" code="0008"/>.
   </p>
@@ -5885,15 +5900,17 @@ name.</p>
                   <code nobreak="false">{ "r": 0e0, "i": 0e0 }</code>
                   (see <specref ref="id-item-coercion-rules"/>). 
                A map containing an entry whose key is not the name of a declared field cannot be coerced
-               to the record type; a cast expression can be used instead (see <specref ref="casting-to-record"/>).</p>
+               to the record type; a cast expression can be used instead 
+               (see <specref ref="id-casting-to-simple-record"/>).</p>
                   <note>
                      <p>One of the motivations for introducing record types is to enable better pattern matching
 		             in XSLT when processing JSON input. With XML input, patterns are often based
 		             around XML element names. JSON has no direct equivalent of XML’s element names; matching a JSON object
 		             such as <code nobreak="false">{ longitude: 130.2, latitude: 53.4 }</code> relies instead on recognizing the property
 		             names appearing in the object. XSLT 4.0, by integrating record types into pattern matching syntax,
-		             allows such an object to be matched with a pattern of the form 
-		                <code nobreak="false">match="~record(longitude, latitude)"</code>
+		             allows such an object to be matched with a map pattern of the form 
+		                <code nobreak="false">match="map{longitude, latitude}"</code> or a labeled record pattern
+                  such as <code nobreak="false">match="record(geo:position)"</code>
                      </p>
                   </note>
                </div4>
@@ -7784,8 +7801,8 @@ declare record Particle (
                                  <phrase diff="add" at="issue2923">and <code nobreak="false">
                                        <var>b/p</var> ⊑ <var>a/p</var>
                                     </code>
-                                 </phrase>
-                              </p>
+                                 </phrase>.
+                                    </p>
                            </item>
                         </olist>
                         <example>
@@ -8495,7 +8512,7 @@ declare record person(
                               are applied to <var>J</var> recursively
                               with <var>R</var> set to each of the alternatives in the
                               choice or union item type, in order, until an alternative is found that
-                              does not result in a type error; a type error is raised
+                              does not raise an error; an error is raised
                               only if all alternatives fail.</p>
                            <p>The error code used in the event of failure 
                               should be the error code arising from the
@@ -8875,7 +8892,7 @@ declare record person(
                         <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <specref ref="casting-to-record"/>.</p>
+                     see <specref ref="id-casting-to-simple-record"/>.</p>
                      </note>
                   </item>
                   <item diff="add" at="A">
@@ -8968,7 +8985,7 @@ declare record person(
                         <p>Surplus entries are rejected rather than discarded, so that a map cannot be
                      coerced to an unrelated record type by accident. A record can be constructed from a map
                      that contains surplus entries, discarding them, by means of a cast expression:
-                     see <specref ref="casting-to-record"/>.</p>
+                     see <specref ref="id-casting-to-simple-record"/>.</p>
                      </note>
                   </item>
                   <item>
@@ -9730,7 +9747,8 @@ return local:filter(1 to 10, $f)
                            <td valign="top" rowspan="1" colspan="1">
                               <p>Coercion to both record types fails, because the field <code nobreak="false">z</code>
                               is not declared in either of them: a type error is raised. The surplus entry can be
-                              discarded by casting the map to the first record type (see <specref ref="casting-to-record"/>).</p>
+                              discarded by casting the map to the first record type 
+                              (see <specref ref="id-casting-to-simple-record"/>).</p>
                            </td>
                         </tr>
                         <tr>
@@ -10887,7 +10905,11 @@ At evaluation time, the value of a variable reference is the value to which the 
                <p>The grammar for postfix expressions is defined here in a way designed
          to link clearly to the semantics of the different kinds of expression. For parsing
          purposes, the equivalent production rule:</p>
-               <eg xml:space="preserve">PostfixExpr := PrimaryExpr (Predicate | PositionalArgumentList | Lookup | "=?&gt;" NCName MethodArgumentList)*</eg>
+               <eg xml:space="preserve">PostfixExpr := PrimaryExpr (
+                       Predicate | 
+                       PositionalArgumentList | 
+                       Lookup | 
+                       "=?&gt;" NCName MethodArgumentList)*</eg>
                <p>(similar to the rule used in XPath 3.1) is probably more convenient.</p>
             </note>
          </div2>
@@ -14886,14 +14908,11 @@ last <code nobreak="false">chapter</code> or <code nobreak="false">appendix</cod
                      <p>If the axis name is omitted from an <termref def="dt-axis-step">axis step</termref>, the default axis is
     <code nobreak="false">child</code>, with two exceptions:
 
-    (1) if the <nt def="doc-xpath40-NodeTest">NodeTest<!--$spec = xpath40--></nt> in an axis step contains an 
+    (a) if the <nt def="doc-xpath40-NodeTest">NodeTest<!--$spec = xpath40--></nt> in an axis step contains an 
                      <nt def="doc-xpath40-AttributeNodeType">AttributeNodeType<!--$spec = xpath40--></nt> or <nt def="doc-xpath40-SchemaAttributeNodeType">SchemaAttributeNodeType<!--$spec = xpath40--></nt> then the
     default axis is <code nobreak="false">attribute</code>;     
-    (2) if the <nt def="doc-xpath40-NodeTest">NodeTest<!--$spec = xpath40--></nt> in an axis step is a <nt def="prod-xpath40-NamespaceNodeType"><!--$spec = xpath40--></nt>
-                     then the default axis is <code nobreak="false">namespace</code>
-                        <phrase role="xpath">, but in an implementation that does not support
-    the namespace axis, a static error is raised <errorref class="ST" code="0010"/>
-                        </phrase>.
+    (b) if the <nt def="doc-xpath40-NodeTest">NodeTest<!--$spec = xpath40--></nt> in an axis step is a <nt def="prod-xpath40-NamespaceNodeType">NamespaceNodeType<!--$spec = xpath40--></nt>
+                     then the default axis is <code nobreak="false">namespace</code>.
 
     For example, the path expression <code role="parse-test" nobreak="false">section/para</code> is an abbreviation for <code role="parse-test" nobreak="false">child::section/child::para</code>, and the path
     expression <code role="parse-test" nobreak="false">section/@id</code> is an
@@ -21153,8 +21172,7 @@ matching</termref>; otherwise it returns <code nobreak="false">false</code>. For
             not <code nobreak="false">xs:positiveInteger</code>. For similar reasons, <code nobreak="false">xs:untypedAtomic("red") instance of
             enum("red", "green", "blue")</code> returns false.</p>
                   <p>On such occasions, a <code nobreak="false">castable as</code> test may be more appropriate:
-            see <specref ref="id-castable"/>
-                  </p>
+            see <specref ref="id-castable"/>.</p>
                </note>
             </div3>
             <div3 id="id-cast">
@@ -21286,12 +21304,12 @@ input expression is called the <term>input type</term>. </p>
                         <nt def="doc-xpath40-RecordType">RecordType<!--$spec = xpath40--></nt> (for example <code nobreak="false">record(x as xs:double, y as xs:double)</code>)<phrase diff="add" at="issue2818">,
                      or the type <code nobreak="false">record(*)</code>
                         </phrase>. Casting to a simple record
-                     type is described in <specref ref="casting-to-record"/>.</p>
+                     type is described in <specref ref="id-casting-to-simple-record"/>.</p>
                   </item>
                   <item>
                      <p>The name of a <termref def="dt-labeled-record-type"/>
                   defined in the <termref def="dt-static-context"/>. Casting to a labeled record
-                     type is described in <specref ref="casting-to-record"/>.</p>
+                     type is described in <specref ref="id-casting-to-labeled-record"/>.</p>
                   </item>
                   <item>
                      <p>The name of a <termref def="dt-named-item-type">named item type</termref>
@@ -21588,34 +21606,21 @@ input expression is called the <term>input type</term>. </p>
                   <p>If the effect of casting is to generate duplicate keys, then a dynamic
                   error is raised <errorref class="DY" code="0137"/>.</p>
                </div4>
-               <div4 id="casting-to-record">
-                  <head>Casting to a Record Type</head>
-                  <p>The target type of a cast expression may be a <nt def="doc-xpath40-RecordType">RecordType<!--$spec = xpath40--></nt>. This
-                  can be either a <termref def="dt-simple-record-type"/>, for example
-                  <code nobreak="false">record(x as xs:integer, y as item()*)</code>, or <code nobreak="false">record(*)</code>, or
-                  the name of a <termref def="dt-labeled-record-type"/>. 
-               </p>
+               <div4 id="id-casting-to-simple-record">
+                  <head>Casting to a Simple Record Type</head>
+                  <p>The target type of a cast expression may be a <nt def="doc-xpath40-RecordType">RecordType<!--$spec = xpath40--></nt>.
+                  This section describes casting to a <termref def="dt-simple-record-type"/>
+                  such as <code nobreak="false">record(name as xs:string, size as xs:integer)</code>. Casting
+                  to <termref def="dt-labeled-record-type">labeled record types</termref> is
+                  described in <specref ref="id-casting-to-labeled-record"/>.</p>
                   <p>Casting follows the steps below:</p>
                   <olist>
                      <item>
-                        <p diff="add" at="issue2818">If the target type is an <nt def="prod-xpath40-AnyRecordType">AnyRecordType<!--$spec = xpath40--></nt> (<code nobreak="false">record(*)</code>), the input
-                     is <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">record(*)</code>
-                     or <code nobreak="false">record(*)?</code> (depending on the presence of 
-                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xpath40-CastTarget">CastTarget<!--$spec = xpath40--></nt>).
-                     Call the result <var>R0</var>.
-                     If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
-                     If <var>R0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
-                        <note diff="add" at="issue2818">
-                           <p>Because <code nobreak="false">record(*)</code> is an abstract type, there is no record type that the
-                     cast could construct; the effect of the cast is therefore to assert that the input is
-                     an optional <termref def="dt-record"/>.</p>
-                        </note>
-                     </item>
-                     <item>
-                        <p diff="chg" at="issue2818">In all other cases, the input to the cast expression 
+                        <p>The input to the cast expression 
                      is first <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">map(*)</code>
                      or <code nobreak="false">map(*)?</code> (depending on the presence of 
-                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xpath40-CastTarget">CastTarget<!--$spec = xpath40--></nt>).
+                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xpath40-CastTarget">CastTarget<!--$spec = xpath40--></nt>),
+                        by following the rules in <specref ref="casting-to-map"/>.
                      Call the result <var>M0</var>.
                      If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
                      If <var>M0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
@@ -21625,32 +21630,28 @@ input expression is called the <term>input type</term>. </p>
                         <p>A new map <var>M1</var> is created from <var>M0</var> as follows:</p>
                         <p>For each field <var>F</var> in the definition of the target record type, 
                      if <var>K0</var> is the name of the field (as a string)
-                     and <var>ST</var> is the required type of the field, then an entry
-                     (<var>K0</var>, <var>V0</var>) is created in <var>M1</var> as follows:</p>
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K1</var>, <var>V1</var>) is created in <var>M1</var> as follows:</p>
                         <ulist>
                            <item>
-                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, let <var>V0</var> be 
-                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>:</p>
+                              <p>
+                                 <var>K1</var> is <var>K0</var>.</p>
+                           </item>
+                           <item>
+                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, 
+                              let <var>V0</var> be 
+                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>
+                              </p>
                               <ulist>
                                  <item>
-                                    <p diff="chg" at="issue3057">If the target record type is a <termref def="dt-labeled-record-type"/>
-                              and <var>F</var> is declared <code nobreak="false">%fixed</code>:</p>
-                                    <ulist>
-                                       <item>
-                                          <p>If <var>M0</var> is an instance of the target record type, then the result of evaluating the initializing
-                                    expression of <var>F</var> and coercing it to the required type <var>ST</var>;</p>
-                                       </item>
-                                       <item>
-                                          <p>Otherwise, a type error <errorref class="TY" code="0004"/> is raised.</p>
-                                       </item>
-                                    </ulist>
+                                    <p>If <var>V0</var> matches <var>T</var>, then 
+                                 <var>V1</var> is <var>V0</var>;</p>
                                  </item>
                                  <item>
-                                    <p diff="chg" at="issue3057">Otherwise, if <var>V0</var> matches <var>ST</var>, then <var>V0</var>;</p>
-                                 </item>
-                                 <item>
-                                    <p>Otherwise, the result of casting <var>V0</var> to the required type
-                                    <var>ST</var> by applying the rules of <specref ref="casting-to-sequence-type"/>.</p>
+                                    <p>Otherwise, <var>V1</var> is the result of 
+                                    casting <var>V0</var> to the required type
+                                    <var>T</var> by applying the rules of 
+                                    <specref ref="casting-to-sequence-type"/>.</p>
                                  </item>
                               </ulist>
                            </item>
@@ -21658,40 +21659,131 @@ input expression is called the <term>input type</term>. </p>
                               <p>Otherwise:</p>
                               <ulist>
                                  <item>
-                                    <p>If the target record type is a <termref def="dt-labeled-record-type"/>
-                                    and if <var>F</var> has an initializing expression, then the result
-                                    of evaluating the initializing expression and coercing the result
-                                    to the required type <var>ST</var>.</p>
+                                    <p>If the empty sequence matches <var>T</var>, then
+                              <var>V1</var> is the empty sequence;</p>
                                  </item>
                                  <item>
-                                    <p>Otherwise, the empty sequence; a type error <errorref class="TY" code="0004"/>
-                               is raised if the empty sequence is not an instance of <var>ST</var>.</p>
+                                    <p>Otherwise, a type error <errorref class="TY" code="0004"/>
+                               is raised.</p>
                                  </item>
                               </ulist>
                            </item>
                         </ulist>
                      </item>
                      <item>
-                        <p>If the target record type is a <termref def="dt-labeled-record-type"/>
-                        that defines an <xtermref spec="DM40" ref="dt-integrity-constraint"/> (see <specref ref="id-integrity-constraints"/>)
-                              then the constraint must be <termref def="dt-integrity-constraint-satisfied"/>,
+                        <p>The result of the cast is the map <var>M1</var>. The order of entries
+                  in <var>M1</var> is as follows: first, the entries with keys that appear in <var>M0</var>
+                  in the order of these keys in <var>M0</var> (even if their values have been cast),
+                  followed by the entries for the remaining fields in the order of their declarations
+                  in the record type.</p>
+                     </item>
+                  </olist>
+                  <p>For example, <code nobreak="false">{ "first": "John", "middle": "Ignatius", "last": "Smith" } 
+                     cast as record(title, first, last)</code> returns 
+                  <code nobreak="false">{ "first": "John", "last": "Smith", "title": () }</code>.</p>
+                  <note>
+                     <p>Casting a map to a simple record type discards any entries in the map that do not
+               correspond to named fields in the record type.</p>
+                  </note>
+               </div4>
+               <div4 id="id-casting-to-labeled-record">
+                  <head>Casting to a Labeled Record Type</head>
+                  <p>This section describes casting of a value to a <termref def="dt-labeled-record-type"/>.
+                  Call the target labeled record type <var>L</var>.
+               </p>
+                  <p>Casting follows the steps below:</p>
+                  <olist>
+                     <item>
+                        <p>The input to the cast expression (call it <var>S</var>) 
+                     is first <termref def="dt-coercion-rules">coerced</termref> to the required type <code nobreak="false">map(*)</code>
+                     or <code nobreak="false">map(*)?</code> (depending on the presence of 
+                     the <code nobreak="false">?</code> symbol at the end of the <nt def="prod-xpath40-CastTarget">CastTarget<!--$spec = xpath40--></nt>),
+                        by following the rules in <specref ref="casting-to-map"/>.
+                     Call the result <var>M0</var>.
+                     If coercion fails then a type error <errorref class="TY" code="0004"/> is raised.
+                     If <var>M0</var> is the empty sequence then the cast expression returns the empty sequence.</p>
+                        <p>Records are maps, so <var>M0</var> may be a record.</p>
+                     </item>
+                     <item>
+                        <p>A new map <var>M1</var> is created from <var>M0</var> as follows:</p>
+                        <p>For each field <var>F</var> in the definition of <var>L</var>, 
+                     if <var>K0</var> is the name of the field (as a string)
+                     and <var>T</var> is the required type of the field, then an entry
+                     (<var>K1</var>, <var>V1</var>) is created in <var>M1</var> as follows:</p>
+                        <ulist>
+                           <item>
+                              <p>
+                                 <var>K1</var> is <var>K0</var>.</p>
+                           </item>
+                           <item>
+                              <p>If <code nobreak="false">map:contains(<var>M0</var>, <var>K0</var>)</code> is true, let <var>V0</var> be 
+                              <code nobreak="false">map:get(<var>M0</var>, <var>K0</var>)</code>:</p>
+                              <ulist>
+                                 <item>
+                                    <p diff="chg" at="issue3057">If <var>F</var> is declared <code nobreak="false">%fixed</code>:</p>
+                                    <ulist>
+                                       <item>
+                                          <p>If <var>S</var> is an instance of <var>L</var> or of a
+                                          labeled record type of which <var>L</var> is a subtype, then <var>V1</var>
+                                          is the result of evaluating the initializing
+                                    expression of <var>F</var> and coercing it to the required type <var>T</var>;</p>
+                                          <note>
+                                             <p>It is an error for <var>S</var> to contain an entry whose key
+                                    is the name of a <code nobreak="false">%fixed</code> field in <var>L</var>, unless <var>S</var>
+                                    is an instance of some labeled record type in the type hierarchy of <var>L</var>
+                                    (this may be a subtype or supertype of <var>L</var>, or it may be a subtype
+                                    of a supertype). In all non-error cases the final value of the <code nobreak="false">%fixed</code>
+                                    field will be the value given by its initializing expression in <var>L</var>,
+                                    which may differ from the existing value in <var>S</var>.</p>
+                                          </note>
+                                       </item>
+                                       <item>
+                                          <p>Otherwise, a type error <errorref class="TY" code="0004"/> is raised.</p>
+                                       </item>
+                                    </ulist>
+                                 </item>
+                                 <item>
+                                    <p diff="chg" at="issue3057">Otherwise, if <var>V0</var> matches <var>T</var>, then
+                                    <var>V1</var> is <var>V0</var>;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, <var>V1</var> is the result of casting <var>V0</var> to the required type
+                                    <var>T</var> by applying the rules of <specref ref="casting-to-sequence-type"/>.</p>
+                                 </item>
+                              </ulist>
+                           </item>
+                           <item>
+                              <p>Otherwise:</p>
+                              <ulist>
+                                 <item>
+                                    <p>If <var>F</var> has an initializing expression, then <var>V1</var> is the result
+                                    of evaluating the initializing expression and coercing the result
+                                    to the required type <var>T</var>;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, if the empty sequence matches <var>T</var> 
+                                     then <var>V1</var> is the empty sequence;</p>
+                                 </item>
+                                 <item>
+                                    <p>Otherwise, a type error <errorref class="TY" code="0004"/>
+                               is raised.</p>
+                                 </item>
+                              </ulist>
+                           </item>
+                        </ulist>
+                     </item>
+                     <item>
+                        <p>If the target record type or any <termref def="dt-labeled-record-type"/> of which it
+                        is a subtype defines an <xtermref spec="DM40" ref="dt-integrity-constraint"/> (see <specref ref="id-integrity-constraints"/>)
+                              then the constraint must be <termref def="dt-integrity-constraint-satisfied"/> by <var>M1</var>,
                         otherwise a dynamic error is raised
                         <errorref class="DY" code="0157"/>.</p>
                      </item>
                      <item>
-                        <p>If the target record type is a <termref def="dt-labeled-record-type"/>,
-                  <var>M1</var> is labeled with that record type. Otherwise, <var>M1</var>
-                  is a map without a label: the entries for fields whose names are keys in <var>M0</var>
-                  appear in the order of these keys in <var>M0</var>, even if their values have been cast,
-                  followed by the entries for the remaining fields in the order of their declarations.</p>
+                        <p>Finally, <var>M1</var> is labeled with the target labeled record type. The order of entries
+                  in the result is the order of fields in the record definition.</p>
                      </item>
                   </olist>
-                  <!--<note><p>Entries in <var>M0</var> whose key is not the name of a field in the target
-                  record type are discarded. This differs from the
-                  <termref def="dt-coercion-rules">coercion rules</termref>, under which such entries
-                  cause a type error.</p></note>-->
-                  <p>For example, <code nobreak="false">{ "first": "John", "middle": "Ignatius", "last": "Smith" } cast as record(title, first, last)</code> returns 
-                  <code nobreak="false">{ "first": "John", "last": "Smith", "title": () }</code>.</p>
                </div4>
             </div3>
             <div3 id="id-castable">
